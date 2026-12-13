@@ -192,6 +192,17 @@
                 </div>
             </div>
 
+            <!-- Trạng thái kết nối máy chủ & Chế độ chơi nhanh -->
+            <div id="server-status-bar" class="mt-4 p-3 rounded-2xl bg-slate-100 border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+                <div class="flex items-center gap-2 font-bold text-slate-600">
+                    <span id="server-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping"></span>
+                    <span id="server-status-text">Đang kết nối máy chủ trực tuyến...</span>
+                </div>
+                <button id="btn-play-offline" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-3 py-1.5 rounded-xl transition">
+                    🤖 Chơi Ngay (Đấu Với Bot / 2 Người Cùng Máy)
+                </button>
+            </div>
+
             <!-- Khu vực phòng chờ (Khi đã tạo hoặc vào phòng) -->
             <div id="lobby-waiting-room" class="hidden">
                 <div class="bg-indigo-900 text-white p-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3 mb-5 shadow-inner">
@@ -380,10 +391,41 @@
         let auth = null;
         let currentUser = null;
         let unsubscribeRoom = null;
+        let isOfflineMode = false;
+
+        function updateServerStatus(status, text) {
+            const dot = document.getElementById('server-status-dot');
+            const label = document.getElementById('server-status-text');
+            if (!dot || !label) return;
+            label.innerText = text;
+            if (status === 'connected') {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-emerald-500';
+                label.className = 'font-bold text-emerald-700';
+            } else if (status === 'error') {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+                label.className = 'font-bold text-rose-600';
+            } else {
+                dot.className = 'w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping';
+                label.className = 'font-bold text-slate-600';
+            }
+        }
+
+        // Hàm cập nhật trạng thái phòng thống nhất cho cả Online (Firestore) và Offline
+        async function syncRoomUpdate(patchData) {
+            if (isOfflineMode) {
+                roomState = { ...roomState, ...patchData };
+                if (roomState.status === 'playing' || roomState.status === 'finished') {
+                    renderGameScreen(roomState);
+                }
+                return;
+            }
+            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoomId);
+            await updateDoc(roomRef, patchData);
+        }
 
         async function initFirebase() {
             if (!firebaseConfig) {
-                console.warn("Chạy ở chế độ cục bộ (chưa có cấu hình cloud).");
+                updateServerStatus('error', 'Chưa cấu hình máy chủ.');
                 return;
             }
             try {
@@ -397,9 +439,14 @@
                     const cred = await signInAnonymously(auth);
                     currentUser = cred.user;
                 }
+                updateServerStatus('connected', 'Đã kết nối máy chủ Online sẵn sàng!');
             } catch (err) {
                 console.error("Lỗi khởi tạo kết nối:", err);
-                showToast("Lỗi kết nối máy chủ, vui lòng tải lại trang!", "error");
+                const errMsg = err.code === 'auth/operation-not-allowed' 
+                    ? 'Chưa bật Anonymous Auth trên Firebase!' 
+                    : `Lỗi kết nối (${err.code || 'mạng'})`;
+                updateServerStatus('error', errMsg);
+                showToast(errMsg, "error");
             }
         }
 
@@ -732,8 +779,9 @@
         // Tạo phòng mới trên Firestore
         document.getElementById('btn-create-room').onclick = async () => {
             if (!db || !currentUser) {
-                showToast("Đang kết nối máy chủ, thử lại sau 1 giây...", "warn");
-                return;
+                showToast("Máy chủ chưa sẵn sàng. Đang thử kết nối lại...", "warn");
+                await initFirebase();
+                if (!db || !currentUser) return;
             }
             const roomCode = generateRoomCode();
             const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
@@ -767,15 +815,63 @@
                 showToast(`Đã tạo phòng ${roomCode}! Hãy gửi ID cho bạn bè.`, "success");
             } catch (e) {
                 console.error(e);
-                showToast("Không thể tạo phòng. Vui lòng thử lại!", "error");
+                const msg = e.code === 'permission-denied' 
+                    ? 'Firestore bị chặn quyền! Hãy bật Test Mode (allow read, write: if true).' 
+                    : 'Không thể tạo phòng. Vui lòng thử lại!';
+                showToast(msg, "error");
             }
+        };
+
+        // Chế độ chơi Offline / Đấu với Bot ngay lập tức không cần mạng
+        document.getElementById('btn-play-offline').onclick = () => {
+            isOfflineMode = true;
+            currentRoomId = 'OFFLINE';
+            const botChar = CHARACTERS.find(c => c.id !== localPlayer.charId) || CHARACTERS[1];
+            roomState = {
+                roomId: 'BOT-1V1',
+                hostId: localPlayer.id,
+                status: 'playing',
+                turnIndex: 0,
+                turnPhase: 'roll',
+                dice: [1, 1],
+                lastEvent: `Chế độ đấu với Bot! Lượt của ${localPlayer.name}.`,
+                logs: [`🤖 Bắt đầu trận đấu với ${botChar.name} (Bot)! Mỗi bên có 500.000đ.`],
+                players: [
+                    {
+                        id: localPlayer.id,
+                        name: localPlayer.name,
+                        charId: localPlayer.charId,
+                        money: 500000,
+                        pos: 0,
+                        jailTurns: 0,
+                        bankrupt: false,
+                        isBot: false
+                    },
+                    {
+                        id: 'bot_player_1',
+                        name: botChar.name + ' (Bot)',
+                        charId: botChar.id,
+                        money: 500000,
+                        pos: 0,
+                        jailTurns: 0,
+                        bankrupt: false,
+                        isBot: true
+                    }
+                ],
+                properties: {}
+            };
+            document.getElementById('screen-lobby').classList.add('hidden');
+            document.getElementById('screen-game').classList.remove('hidden');
+            renderGameScreen(null);
+            showToast("Đã vào bàn chơi với Bot!", "success");
         };
 
         // Tham gia phòng bằng ID
         document.getElementById('btn-join-room').onclick = async () => {
             if (!db || !currentUser) {
-                showToast("Đang kết nối máy chủ...", "warn");
-                return;
+                showToast("Máy chủ chưa sẵn sàng. Đang thử kết nối lại...", "warn");
+                await initFirebase();
+                if (!db || !currentUser) return;
             }
             const code = document.getElementById('input-room-id').value.trim().toUpperCase();
             if (code.length < 4) {
@@ -847,8 +943,7 @@
         // Chủ phòng bắt đầu game
         document.getElementById('btn-start-game').onclick = async () => {
             if (!roomState || roomState.hostId !== localPlayer.id) return;
-            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoomId);
-            await updateDoc(roomRef, {
+            await syncRoomUpdate({
                 status: 'playing',
                 turnIndex: 0,
                 turnPhase: 'roll',
@@ -1147,7 +1242,6 @@
             const totalSteps = d1 + d2;
             const isDouble = (d1 === d2);
 
-            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoomId);
             let updatedPlayers = JSON.parse(JSON.stringify(roomState.players));
             let player = updatedPlayers[roomState.turnIndex];
             let newLogs = [...roomState.logs];
@@ -1162,7 +1256,7 @@
                     const msg = `⛓️ ${player.name} tung (${d1}-${d2}) không ra đôi, còn ${player.jailTurns} lượt trong tù.`;
                     newLogs.push(msg);
                     isAnimatingMove = false;
-                    await updateDoc(roomRef, {
+                    await syncRoomUpdate({
                         dice: [d1, d2],
                         players: updatedPlayers,
                         turnPhase: 'end',
@@ -1196,7 +1290,7 @@
 
             newLogs.push(`🎲 ${player.name} tung được ${d1} + ${d2} = ${totalSteps} bước${bonusStartText}.`);
 
-            await updateDoc(roomRef, {
+            await syncRoomUpdate({
                 dice: [d1, d2],
                 players: updatedPlayers,
                 turnPhase: 'action',
@@ -1213,7 +1307,6 @@
         // 11. XỬ LÝ SỰ KIỆN TẠI Ô CỜ DỪNG CHÂN
         // ==========================================
         async function handleTileLanding(tile) {
-            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoomId);
             let updatedPlayers = JSON.parse(JSON.stringify(roomState.players));
             let updatedProps = JSON.parse(JSON.stringify(roomState.properties || {}));
             let player = updatedPlayers[roomState.turnIndex];
@@ -1475,7 +1568,6 @@
 
         // Hoàn tất hành động & kiểm tra phá sản / thắng cuộc
         async function finalizeActionAndCheckBankrupt(updatedPlayers, updatedProps, eventSummary, newLogs) {
-            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoomId);
             let playersCopy = JSON.parse(JSON.stringify(updatedPlayers));
             let propsCopy = JSON.parse(JSON.stringify(updatedProps));
 
@@ -1490,6 +1582,143 @@
                         if (propsCopy[tid].ownerId === p.id) delete propsCopy[tid];
                     });
                 }
+            });
+
+            const alivePlayers = playersCopy.filter(p => !p.bankrupt);
+            if (alivePlayers.length <= 1 && playersCopy.length > 1) {
+                await syncRoomUpdate({
+                    players: playersCopy,
+                    properties: propsCopy,
+                    status: 'finished',
+                    lastEvent: `🏆 ${alivePlayers[0].name} là Tỷ Phú cuối cùng trụ lại!`,
+                    logs: newLogs.slice(-25)
+                });
+                return;
+            }
+
+            await syncRoomUpdate({
+                players: playersCopy,
+                properties: propsCopy,
+                turnPhase: 'end',
+                lastEvent: eventSummary,
+                logs: newLogs.slice(-25)
+            });
+        }
+
+        // Chuyển sang lượt người chơi tiếp theo
+        document.getElementById('btn-end-turn').onclick = async () => {
+            if (!roomState) return;
+            const activePlayer = roomState.players[roomState.turnIndex];
+            if (activePlayer.id !== localPlayer.id && !activePlayer.isBot) return;
+
+            const totalPlayers = roomState.players.length;
+            let nextIndex = (roomState.turnIndex + 1) % totalPlayers;
+            // Bỏ qua người đã phá sản
+            let guard = 0;
+            while (roomState.players[nextIndex].bankrupt && guard < totalPlayers) {
+                nextIndex = (nextIndex + 1) % totalPlayers;
+                guard++;
+            }
+
+            const nextPlayer = roomState.players[nextIndex];
+            await syncRoomUpdate({
+                turnIndex: nextIndex,
+                turnPhase: 'roll',
+                lastEvent: `👉 Đến lượt của ${nextPlayer.name}! Hãy tung xúc xắc.`
+            });
+
+            // Nếu người tiếp theo là Bot -> Tự động đi lượt của Bot
+            if (nextPlayer.isBot && roomState.status === 'playing') {
+                setTimeout(() => runBotTurn(), 900);
+            }
+        };
+
+        // Tự động điều khiển Bot khi chơi chế độ Offline
+        async function runBotTurn() {
+            if (!roomState || roomState.status !== 'playing') return;
+            const bot = roomState.players[roomState.turnIndex];
+            if (!bot || !bot.isBot) return;
+
+            isAnimatingMove = true;
+            playSound('dice');
+            const d1 = Math.floor(Math.random() * 6) + 1;
+            const d2 = Math.floor(Math.random() * 6) + 1;
+            const totalSteps = d1 + d2;
+            const isDouble = (d1 === d2);
+
+            let updatedPlayers = JSON.parse(JSON.stringify(roomState.players));
+            let bPlayer = updatedPlayers[roomState.turnIndex];
+            let newLogs = [...roomState.logs];
+
+            if (bPlayer.jailTurns > 0) {
+                if (isDouble) {
+                    bPlayer.jailTurns = 0;
+                    newLogs.push(`🎉 ${bPlayer.name} tung đôi (${d1}-${d2}) ra tù!`);
+                } else {
+                    bPlayer.jailTurns -= 1;
+                    const msg = `⛓️ ${bPlayer.name} vẫn ở trong tù.`;
+                    isAnimatingMove = false;
+                    await syncRoomUpdate({ dice: [d1, d2], players: updatedPlayers, turnPhase: 'end', lastEvent: msg, logs: [...newLogs, msg].slice(-25) });
+                    setTimeout(() => document.getElementById('btn-end-turn').click(), 800);
+                    return;
+                }
+            }
+
+            let currentPos = bPlayer.pos;
+            let passedStart = false;
+            for (let s = 0; s < totalSteps; s++) {
+                currentPos = (currentPos + 1) % BOARD_TILES.length;
+                if (currentPos === 0) passedStart = true;
+                bPlayer.pos = currentPos;
+                roomState.players[roomState.turnIndex].pos = currentPos;
+                renderGameScreen(roomState);
+                await new Promise(r => setTimeout(r, 150));
+            }
+            if (passedStart) bPlayer.money += 100000;
+            newLogs.push(`🤖 ${bPlayer.name} tung ${totalSteps} bước tới ${BOARD_TILES[currentPos].name}.`);
+
+            await syncRoomUpdate({
+                dice: [d1, d2],
+                players: updatedPlayers,
+                turnPhase: 'action',
+                lastEvent: `${bPlayer.name} tới ${BOARD_TILES[currentPos].name}`,
+                logs: newLogs.slice(-25)
+            });
+
+            isAnimatingMove = false;
+            const tile = BOARD_TILES[currentPos];
+            let propsCopy = JSON.parse(JSON.stringify(roomState.properties || {}));
+
+            // Bot tự động mua đất hoặc nâng cấp nếu đủ tiền
+            if (tile.type === 'land') {
+                const prop = propsCopy[tile.id];
+                if (!prop && bPlayer.money >= tile.price) {
+                    bPlayer.money -= tile.price;
+                    propsCopy[tile.id] = { ownerId: bPlayer.id, level: 1, multiplier: 1 };
+                    const msg = `🤖 ${bPlayer.name} đã mua ${tile.name} (${formatShortVND(tile.price)})!`;
+                    await finalizeActionAndCheckBankrupt(updatedPlayers, propsCopy, msg, [...newLogs, msg]);
+                    setTimeout(() => document.getElementById('btn-end-turn').click(), 900);
+                    return;
+                } else if (prop && prop.ownerId === bPlayer.id && prop.level < 4) {
+                    const cost = calculateUpgradeCost(tile, prop.level);
+                    if (bPlayer.money >= cost) {
+                        bPlayer.money -= cost;
+                        propsCopy[tile.id].level += 1;
+                        const msg = `🤖 ${bPlayer.name} nâng cấp ${tile.name} lên Cấp ${propsCopy[tile.id].level}!`;
+                        await finalizeActionAndCheckBankrupt(updatedPlayers, propsCopy, msg, [...newLogs, msg]);
+                        setTimeout(() => document.getElementById('btn-end-turn').click(), 900);
+                        return;
+                    }
+                }
+            }
+
+            await handleTileLanding(tile);
+            setTimeout(() => {
+                if (roomState && roomState.status === 'playing') {
+                    document.getElementById('btn-end-turn').click();
+                }
+            }, 900);
+        }
             });
 
             const alivePlayers = playersCopy.filter(p => !p.bankrupt);
