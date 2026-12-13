@@ -286,43 +286,43 @@
                 
                 <!-- KHU VỰC TRUNG TÂM BÀN CỜ (5x5 ở giữa: col 2..6, row 2..6) -->
                 <div style="grid-column: 2 / 7; grid-row: 2 / 7;" 
-                     class="bg-gradient-to-br from-sky-100 via-blue-50 to-indigo-100 rounded-2xl p-3 sm:p-5 flex flex-col items-center justify-between border-2 border-blue-300 shadow-inner relative overflow-hidden">
+                     class="bg-gradient-to-br from-sky-100 via-blue-50 to-indigo-100 rounded-xl sm:rounded-2xl p-1.5 sm:p-5 flex flex-col items-center justify-between border-2 border-blue-300 shadow-inner relative overflow-y-auto">
                     
                     <!-- Trang trí nền trung tâm -->
-                    <div class="text-center z-10">
-                        <h2 class="font-cartoon text-lg sm:text-2xl md:text-3xl text-blue-800 tracking-wide drop-shadow-sm">
+                    <div class="text-center z-10 w-full">
+                        <h2 class="hidden sm:block font-cartoon text-lg sm:text-2xl md:text-3xl text-blue-800 tracking-wide drop-shadow-sm">
                             CỜ TỶ PHÚ TIẾN HÓA
                         </h2>
-                        <div id="turn-indicator" class="mt-1 inline-flex items-center gap-2 bg-white px-3 py-1 rounded-full shadow border border-blue-200 text-xs sm:text-sm font-extrabold text-slate-700">
+                        <div id="turn-indicator" class="mt-0.5 sm:mt-1 inline-flex items-center gap-1 sm:gap-2 bg-white px-2 sm:px-3 py-0.5 sm:py-1 rounded-full shadow border border-blue-200 text-[10px] sm:text-sm font-extrabold text-slate-700 max-w-full truncate">
                             <span>Đang tải lượt...</span>
                         </div>
                     </div>
 
                     <!-- Khu vực Xúc Xắc & Sự Kiện Trung Tâm -->
-                    <div class="flex flex-col items-center justify-center my-auto z-10 w-full">
-                        <div class="flex items-center gap-4 sm:gap-6 mb-3">
-                            <div id="dice-1" class="w-14 h-14 sm:w-20 sm:h-20 bg-white rounded-2xl shadow-xl border-4 border-amber-400 flex items-center justify-center text-3xl sm:text-5xl font-cartoon text-slate-800">
+                    <div class="flex flex-col items-center justify-center my-auto z-10 w-full py-0.5">
+                        <div class="flex items-center gap-2 sm:gap-6 mb-1 sm:mb-3">
+                            <div id="dice-1" class="w-9 h-9 sm:w-20 sm:h-20 bg-white rounded-lg sm:rounded-2xl shadow-lg border-2 sm:border-4 border-amber-400 flex items-center justify-center text-lg sm:text-5xl font-cartoon text-slate-800">
                                 🎲
                             </div>
-                            <div id="dice-2" class="w-14 h-14 sm:w-20 sm:h-20 bg-white rounded-2xl shadow-xl border-4 border-amber-400 flex items-center justify-center text-3xl sm:text-5xl font-cartoon text-slate-800">
+                            <div id="dice-2" class="w-9 h-9 sm:w-20 sm:h-20 bg-white rounded-lg sm:rounded-2xl shadow-lg border-2 sm:border-4 border-amber-400 flex items-center justify-center text-lg sm:text-5xl font-cartoon text-slate-800">
                                 🎲
                             </div>
                         </div>
 
                         <!-- Bảng thông báo sự kiện ô vừa bước vào -->
-                        <div id="center-event-box" class="bg-white/90 backdrop-blur px-3 py-2 rounded-xl border border-slate-300 text-center max-w-xs sm:max-w-sm shadow-sm min-h-[48px] flex items-center justify-center">
-                            <p id="center-event-text" class="text-xs sm:text-sm font-bold text-slate-700">
+                        <div id="center-event-box" class="bg-white/90 backdrop-blur px-1.5 sm:px-3 py-1 sm:py-2 rounded-lg sm:rounded-xl border border-slate-300 text-center w-full max-w-[190px] sm:max-w-sm shadow-sm min-h-[28px] sm:min-h-[48px] flex items-center justify-center">
+                            <p id="center-event-text" class="text-[9px] sm:text-sm font-bold text-slate-700 leading-tight line-clamp-2">
                                 Chào mừng các tỷ phú! Mỗi người nhận 500.000 VNĐ.
                             </p>
                         </div>
                     </div>
 
                     <!-- Nút điều khiển chính (Ném xúc xắc / Kết thúc lượt) -->
-                    <div class="w-full max-w-xs z-10 flex flex-col gap-2">
-                        <button id="btn-roll-dice" class="btn-cartoon w-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-500 text-white font-cartoon text-base sm:text-xl py-2.5 sm:py-3.5 rounded-2xl border-b-4 border-red-800 shadow-lg">
+                    <div class="w-full max-w-[190px] sm:max-w-xs z-10 flex flex-col gap-1 sm:gap-2 shrink-0">
+                        <button id="btn-roll-dice" class="btn-cartoon w-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-500 text-white font-cartoon text-[10px] sm:text-xl py-1.5 sm:py-3.5 px-1.5 rounded-lg sm:rounded-2xl border-b-2 sm:border-b-4 border-red-800 shadow-lg leading-tight truncate">
                             🎲 TUNG XÚC XẮC
                         </button>
-                        <button id="btn-end-turn" class="hidden btn-cartoon w-full bg-slate-700 hover:bg-slate-800 text-white font-cartoon text-sm sm:text-base py-2 rounded-xl border-b-4 border-slate-950">
+                        <button id="btn-end-turn" class="hidden btn-cartoon w-full bg-slate-700 hover:bg-slate-800 text-white font-cartoon text-[10px] sm:text-base py-1.5 sm:py-2 px-1.5 rounded-lg sm:rounded-xl border-b-2 sm:border-b-4 border-slate-950 leading-tight truncate">
                             ⏭️ KẾT THÚC LƯỢT
                         </button>
                     </div>
@@ -778,47 +778,58 @@
 
         // Tạo phòng mới trên Firestore
         document.getElementById('btn-create-room').onclick = async () => {
-            if (!db || !currentUser) {
-                showToast("Máy chủ chưa sẵn sàng. Đang thử kết nối lại...", "warn");
-                await initFirebase();
-                if (!db || !currentUser) return;
-            }
-            const roomCode = generateRoomCode();
-            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
-
-            const initialRoomData = {
-                roomId: roomCode,
-                hostId: localPlayer.id,
-                status: 'waiting', // waiting | playing | finished
-                turnIndex: 0,
-                turnPhase: 'roll', // roll | action | end
-                dice: [1, 1],
-                lastEvent: 'Phòng đã được tạo. Chờ người chơi tham gia!',
-                logs: [`🏠 ${localPlayer.name} đã tạo phòng ${roomCode}.`],
-                players: [
-                    {
-                        id: localPlayer.id,
-                        name: localPlayer.name,
-                        charId: localPlayer.charId,
-                        money: 500000, // Khởi đầu 500.000 VND
-                        pos: 0,
-                        jailTurns: 0,
-                        bankrupt: false
-                    }
-                ],
-                properties: {} // { tileId: { ownerId, level, multiplier } }
-            };
+            const btnCreate = document.getElementById('btn-create-room');
+            const originalText = btnCreate.innerText;
+            btnCreate.disabled = true;
+            btnCreate.innerText = '⏳ ĐANG TẠO PHÒNG...';
 
             try {
+                if (!db || !currentUser) {
+                    await initFirebase();
+                }
+                if (!db || !currentUser) {
+                    showToast("⚠️ Chưa bật Anonymous Auth trên Firebase! Bạn có thể bấm nút 'Chơi Ngay (Đấu Với Bot)' bên dưới để test game ngay.", "warn");
+                    return;
+                }
+
+                const roomCode = generateRoomCode();
+                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
+
+                const initialRoomData = {
+                    roomId: roomCode,
+                    hostId: localPlayer.id,
+                    status: 'waiting', // waiting | playing | finished
+                    turnIndex: 0,
+                    turnPhase: 'roll', // roll | action | end
+                    dice: [1, 1],
+                    lastEvent: 'Phòng đã được tạo. Chờ người chơi tham gia!',
+                    logs: [`🏠 ${localPlayer.name} đã tạo phòng ${roomCode}.`],
+                    players: [
+                        {
+                            id: localPlayer.id,
+                            name: localPlayer.name,
+                            charId: localPlayer.charId,
+                            money: 500000, // Khởi đầu 500.000 VND
+                            pos: 0,
+                            jailTurns: 0,
+                            bankrupt: false
+                        }
+                    ],
+                    properties: {} // { tileId: { ownerId, level, multiplier } }
+                };
+
                 await setDoc(roomRef, initialRoomData);
                 subscribeToRoom(roomCode);
                 showToast(`Đã tạo phòng ${roomCode}! Hãy gửi ID cho bạn bè.`, "success");
             } catch (e) {
-                console.error(e);
+                console.error("Lỗi tạo phòng:", e);
                 const msg = e.code === 'permission-denied' 
-                    ? 'Firestore bị chặn quyền! Hãy bật Test Mode (allow read, write: if true).' 
-                    : 'Không thể tạo phòng. Vui lòng thử lại!';
+                    ? 'Lỗi Firestore Rules: Hãy vào Firebase -> Firestore Database -> Tab Rules và sửa thành allow read, write: if true;' 
+                    : `Không thể tạo phòng (${e.code || e.message}). Hãy kiểm tra đã bật Firestore Database chưa!`;
                 showToast(msg, "error");
+            } finally {
+                btnCreate.disabled = false;
+                btnCreate.innerText = originalText;
             }
         };
 
