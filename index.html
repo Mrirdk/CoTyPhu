@@ -364,8 +364,17 @@
         // ==========================================
         // 1. CẤU HÌNH FIREBASE & ĐỒNG BỘ THỜI GIAN THỰC
         // ==========================================
-        const appId = typeof __app_id !== 'undefined' ? __app_id : 'cartoon-monopoly-vn';
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'cotyphu-279ec';
+        const defaultFirebaseConfig = {
+            apiKey: "AIzaSyC7LibRBR1h_v7klHxdu0ASa1vQ6dE3P-U",
+            authDomain: "cotyphu-279ec.firebaseapp.com",
+            projectId: "cotyphu-279ec",
+            storageBucket: "cotyphu-279ec.firebasestorage.app",
+            messagingSenderId: "671891863504",
+            appId: "1:671891863504:web:ba23f427f0999e4cf1ebd5",
+            measurementId: "G-DZGE2P7Z11"
+        };
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : defaultFirebaseConfig;
         
         let db = null;
         let auth = null;
