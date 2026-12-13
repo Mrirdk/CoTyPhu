@@ -1719,52 +1719,6 @@
                 }
             }, 900);
         }
-            });
-
-            const alivePlayers = playersCopy.filter(p => !p.bankrupt);
-            if (alivePlayers.length <= 1 && playersCopy.length > 1) {
-                await updateDoc(roomRef, {
-                    players: playersCopy,
-                    properties: propsCopy,
-                    status: 'finished',
-                    lastEvent: `🏆 ${alivePlayers[0].name} là Tỷ Phú cuối cùng trụ lại!`,
-                    logs: newLogs.slice(-25)
-                });
-                return;
-            }
-
-            await updateDoc(roomRef, {
-                players: playersCopy,
-                properties: propsCopy,
-                turnPhase: 'end',
-                lastEvent: eventSummary,
-                logs: newLogs.slice(-25)
-            });
-        }
-
-        // Chuyển sang lượt người chơi tiếp theo
-        document.getElementById('btn-end-turn').onclick = async () => {
-            if (!roomState) return;
-            const activePlayer = roomState.players[roomState.turnIndex];
-            if (activePlayer.id !== localPlayer.id) return;
-
-            const totalPlayers = roomState.players.length;
-            let nextIndex = (roomState.turnIndex + 1) % totalPlayers;
-            // Bỏ qua người đã phá sản
-            let guard = 0;
-            while (roomState.players[nextIndex].bankrupt && guard < totalPlayers) {
-                nextIndex = (nextIndex + 1) % totalPlayers;
-                guard++;
-            }
-
-            const nextPlayer = roomState.players[nextIndex];
-            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoomId);
-            await updateDoc(roomRef, {
-                turnIndex: nextIndex,
-                turnPhase: 'roll',
-                lastEvent: `👉 Đến lượt của ${nextPlayer.name}! Hãy tung xúc xắc.`
-            });
-        };
 
         document.getElementById('btn-quit-game').onclick = () => {
             location.reload();
