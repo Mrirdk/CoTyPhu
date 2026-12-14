@@ -10,6 +10,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
     <!-- Tone.js cho hiệu ứng âm thanh tổng hợp (không dùng URL ngoài) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+    <!-- PeerJS cho kết nối phòng Online trực tiếp trên Web/Vercel -->
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
     <style>
         body {
             font-family: 'Nunito', sans-serif;
@@ -235,11 +237,16 @@
 
             <!-- Trạng thái kết nối máy chủ -->
             <div id="server-status-bar" class="mt-4 p-3 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-between gap-2 text-xs">
-                <div class="flex items-center gap-2 font-bold text-slate-600">
-                    <span id="server-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping"></span>
-                    <span id="server-status-text">Đang kiểm tra kết nối máy chủ trực tuyến...</span>
+                <div class="flex items-center gap-2 font-bold text-slate-600 min-w-0">
+                    <span id="server-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping shrink-0"></span>
+                    <span id="server-status-text" class="truncate">Đang kiểm tra kết nối máy chủ trực tuyến...</span>
                 </div>
-                <span class="text-[11px] font-extrabold text-blue-600">200k Khởi Đầu</span>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button id="btn-open-fb-config" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold px-2.5 py-1 rounded-lg transition">
+                        ⚙️ Firebase
+                    </button>
+                    <span class="text-[11px] font-extrabold text-blue-600 hidden sm:inline">200k Khởi Đầu</span>
+                </div>
             </div>
 
             <!-- Khu vực phòng chờ (Khi đã tạo hoặc vào phòng) -->
@@ -425,70 +432,73 @@
         </div>
     </div>
 
+    <!-- MODAL CẤU HÌNH FIREBASE TÙY CHỌN (DÀNH CHO DEPLOY VERCEL/HOSTING) -->
+    <div id="fb-config-modal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-4 border-blue-500">
+            <h3 class="font-cartoon text-2xl text-slate-800 mb-1">⚙️ Cấu Hình Máy Chủ Firebase</h3>
+            <p class="text-xs text-slate-600 font-semibold mb-3">
+                Mặc định game đã hỗ trợ <b>Online P2P tự động</b> trên Vercel. Nếu bạn muốn dùng Firestore riêng, hãy dán <code class="bg-slate-100 px-1 rounded">firebaseConfig</code> vào đây:
+            </p>
+            <textarea id="input-fb-config" rows="6" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "..."}'
+                class="w-full p-3 rounded-2xl border-2 border-slate-300 focus:border-blue-600 focus:outline-none text-xs font-mono bg-slate-50 mb-4"></textarea>
+            <div class="flex gap-2">
+                <button id="btn-clear-fb-config" class="btn-cartoon px-3 py-2.5 bg-slate-200 text-slate-700 font-cartoon text-sm rounded-xl border-b-4 border-slate-400">
+                    MẶC ĐỊNH P2P
+                </button>
+                <button id="btn-save-fb-config" class="btn-cartoon flex-1 bg-blue-600 text-white font-cartoon text-sm py-2.5 rounded-xl border-b-4 border-blue-900">
+                    LƯU & KẾT NỐI
+                </button>
+                <button onclick="document.getElementById('fb-config-modal').classList.add('hidden')" class="btn-cartoon px-3 py-2.5 bg-rose-500 text-white font-cartoon text-sm rounded-xl border-b-4 border-rose-800">
+                    ĐÓNG
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- GAME ENGINE & FIREBASE MODULE -->
     <script type="module">
-        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
+// ... existing code ... -->
         // ==========================================
-        // 1. ÂM THANH HOẠT HÌNH BẰNG TONE.JS (KHÔNG URL NGOÀI)
-        // ==========================================
-        let synth = null;
-        let audioReady = false;
-
-        async function initAudio() {
-            if (audioReady) return;
-            try {
-                await Tone.start();
-                synth = new Tone.PolySynth(Tone.Synth).toDestination();
-                synth.volume.value = -8;
-                audioReady = true;
-            } catch (e) {
-                console.warn("Audio init skipped:", e);
-            }
-        }
-
-        function playSound(type) {
-            try {
-                if (!audioReady) initAudio();
-                if (!synth) return;
-                const now = Tone.now();
-                if (type === 'dice') {
-                    synth.triggerAttackRelease(["C5", "E5", "G5"], "16n", now);
-                } else if (type === 'buy') {
-                    synth.triggerAttackRelease(["E5", "G5", "C6"], "8n", now);
-                } else if (type === 'bonus') {
-                    synth.triggerAttackRelease(["C5", "E5", "G5", "B5"], "8n", now);
-                } else if (type === 'penalty') {
-                    synth.triggerAttackRelease(["F4", "E4", "Eb4", "D4"], "8n", now);
-                } else if (type === 'skill') {
-                    synth.triggerAttackRelease(["G4", "B4", "D5", "G5"], "16n", now);
-                } else if (type === 'laugh') {
-                    synth.triggerAttackRelease(["A5", "F5", "A5", "C6"], "32n", now);
-                }
-            } catch (e) {
-                // Bỏ qua lỗi âm thanh nếu trình duyệt chặn autoplay
-            }
-        }
-
-        // ==========================================
-        // 2. KẾT NỐI FIREBASE (CÓ FALLBACK AN TOÀN)
+        // 2. KẾT NỐI ONLINE (FIREBASE + P2P PEERJS TỰ ĐỘNG)
         // ==========================================
         let db = null;
         let currentUser = null;
         let unsubscribeRoom = null;
-        let isOfflineMode = false;
+        let onlineMode = 'offline'; // 'firebase' | 'peer-host' | 'peer-guest' | 'offline'
+        let peerInstance = null;
+        let peerConnections = [];
+        let hostConn = null;
+        let renderedBoardSignature = '';
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'cartoon-monopoly-evolution';
+
+        function parseFirebaseConfigInput(raw) {
+            if (!raw) return null;
+            try {
+                return JSON.parse(raw);
+            } catch (_) {
+                // Hỗ trợ dán trực tiếp object JS từ Firebase Console (key không có ngoặc kép)
+                const cleaned = raw
+                    .replace(/const\s+\w+\s*=\s*/, '')
+                    .replace(/;+\s*$/, '')
+                    .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+                    .replace(/'/g, '"');
+                return JSON.parse(cleaned);
+            }
+        }
 
         async function initFirebase() {
             const dot = document.getElementById('server-status-dot');
             const text = document.getElementById('server-status-text');
             try {
-                if (typeof __firebase_config === 'undefined' || !__firebase_config) {
-                    throw new Error("No Firebase config");
+                const savedConfig = localStorage.getItem('cotyphu_firebase_config');
+                const rawConfig = (typeof __firebase_config !== 'undefined' && __firebase_config) ? __firebase_config : savedConfig;
+                if (!rawConfig) {
+                    throw new Error("Use P2P Online");
                 }
-                const firebaseConfig = JSON.parse(__firebase_config);
+                const firebaseConfig = parseFirebaseConfigInput(rawConfig);
+                if (!firebaseConfig || !firebaseConfig.projectId) {
+                    throw new Error("Invalid Firebase config");
+                }
                 const app = initializeApp(firebaseConfig);
                 const auth = getAuth(app);
                 db = getFirestore(app);
@@ -502,335 +512,97 @@
                 }
 
                 dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500";
-                text.innerText = "Máy chủ Online sẵn sàng! Có thể tạo phòng chơi cùng bạn bè.";
+                text.innerText = "Máy chủ Firebase Online sẵn sàng!";
             } catch (e) {
                 db = null;
                 currentUser = null;
-                dot.className = "w-2.5 h-2.5 rounded-full bg-blue-500";
-                text.innerText = "Chế độ Chơi Nhanh (Bot / 2 Người Cùng Máy) đã sẵn sàng!";
+                dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500";
+                text.innerText = "Online P2P sẵn sàng! Tạo phòng & mời bạn bè ngay.";
             }
         }
+
+        function cleanupPeerNetwork() {
+            if (peerConnections.length > 0) {
+                peerConnections.forEach(c => { try { c.close(); } catch (_) {} });
+                peerConnections = [];
+            }
+            if (hostConn) {
+                try { hostConn.close(); } catch (_) {}
+                hostConn = null;
+            }
+            if (peerInstance) {
+                try { peerInstance.destroy(); } catch (_) {}
+                peerInstance = null;
+            }
+        }
+
+        function broadcastPeerState() {
+            if (onlineMode !== 'peer-host' || !roomState) return;
+            peerConnections.forEach(conn => {
+                if (conn && conn.open) {
+                    try {
+                        conn.send({ type: 'STATE', state: roomState });
+                    } catch (e) {
+                        console.warn("Lỗi gửi đồng bộ tới khách:", e);
+                    }
+                }
+            });
+        }
+
+        function applyIncomingRoomState(incomingState) {
+            roomState = incomingState;
+            if (roomState.boardTiles && Array.isArray(roomState.boardTiles) && roomState.boardTiles.length === 24) {
+                const sig = roomState.roomId + '_' + roomState.boardTiles.map(t => t.name).join('|');
+                BOARD_TILES = roomState.boardTiles;
+                if (renderedBoardSignature !== sig) {
+                    renderedBoardSignature = sig;
+                    buildBoardDOM();
+                }
+            }
+
+            if (roomState.status === 'waiting') {
+                renderWaitingRoom();
+            } else if (roomState.status === 'playing' || roomState.status === 'finished') {
+                document.getElementById('screen-lobby').classList.add('hidden');
+                document.getElementById('screen-game').classList.remove('hidden');
+                renderGameScreen();
+            }
+        }
+
+        document.getElementById('btn-open-fb-config').onclick = () => {
+            document.getElementById('input-fb-config').value = localStorage.getItem('cotyphu_firebase_config') || '';
+            document.getElementById('fb-config-modal').classList.remove('hidden');
+        };
+
+        document.getElementById('btn-save-fb-config').onclick = async () => {
+            const val = document.getElementById('input-fb-config').value.trim();
+            if (!val) {
+                showToast("Vui lòng dán cấu hình Firebase JSON!", "warn");
+                return;
+            }
+            const parsed = parseFirebaseConfigInput(val);
+            if (!parsed || !parsed.projectId) {
+                showToast("Cấu hình không hợp lệ, thiếu projectId!", "error");
+                return;
+            }
+            localStorage.setItem('cotyphu_firebase_config', JSON.stringify(parsed));
+            document.getElementById('fb-config-modal').classList.add('hidden');
+            showToast("Đã lưu cấu hình! Đang tải lại kết nối...", "success");
+            setTimeout(() => location.reload(), 600);
+        };
+
+        document.getElementById('btn-clear-fb-config').onclick = () => {
+            localStorage.removeItem('cotyphu_firebase_config');
+            document.getElementById('fb-config-modal').classList.add('hidden');
+            showToast("Đã chuyển về chế độ Online P2P mặc định!", "info");
+            setTimeout(() => location.reload(), 600);
+        };
 
         // ==========================================
         // 3. DỮ LIỆU 8 NHÂN VẬT HOẠT HÌNH (NỘI TẠI + KỸ NĂNG CHỦ ĐỘNG)
-        // ==========================================
-        const CHARACTERS = [
-            {
-                id: 'doraemon',
-                name: 'Mèo Máy Ú',
-                passiveDesc: 'Nội tại: Qua Xuất Phát nhận thêm +15k tiền bảo bối.',
-                skillName: 'Túi Thần Kỳ',
-                cooldown: 4,
-                skillDesc: 'Mở túi thần kỳ nhận ngay +40.000đ hoặc nhảy tới ô thưởng gần nhất!',
-                color: '#0284c7',
-                bg: 'bg-sky-100 border-sky-500',
-                svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
-                    <circle cx="50" cy="50" r="45" fill="#0284c7" stroke="#0369a1" stroke-width="4"/>
-                    <circle cx="50" cy="56" r="35" fill="#ffffff"/>
-                    <ellipse cx="41" cy="34" rx="8" ry="10" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
-                    <ellipse cx="59" cy="34" rx="8" ry="10" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
-                    <circle cx="43" cy="35" r="3" fill="#1e293b"/>
-                    <circle cx="57" cy="35" r="3" fill="#1e293b"/>
-                    <circle cx="50" cy="45" r="6" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
-                    <path d="M 30 62 Q 50 82 70 62" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
-                    <rect x="28" y="84" width="44" height="8" rx="4" fill="#ef4444"/>
-                    <circle cx="50" cy="88" r="5" fill="#facc15" stroke="#ca8a04" stroke-width="1.5"/>
-                </svg>`
-            },
-            {
-                id: 'chaien',
-                name: 'Chaien Ca Sĩ',
-                passiveDesc: 'Nội tại: Tiền thuê đất của Chaien tăng +15% vì khách sợ nghe hát.',
-                skillName: 'Liveshow Tra Tấn',
-                cooldown: 5,
-                skillDesc: 'Cưỡng ép thu 20.000đ "tiền vé nghe hát" từ TẤT CẢ đối thủ!',
-                color: '#ea580c',
-                bg: 'bg-orange-100 border-orange-500',
-                svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
-                    <circle cx="50" cy="52" r="42" fill="#fed7aa" stroke="#9a3412" stroke-width="4"/>
-                    <path d="M 14 42 Q 50 10 86 42 Q 80 22 50 20 Q 20 22 14 42 Z" fill="#1e293b"/>
-                    <path d="M 28 36 L 44 41" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
-                    <path d="M 72 36 L 56 41" stroke="#1e293b" stroke-width="4" stroke-linecap="round"/>
-                    <circle cx="37" cy="47" r="4" fill="#1e293b"/>
-                    <circle cx="63" cy="47" r="4" fill="#1e293b"/>
-                    <ellipse cx="50" cy="56" rx="7" ry="5" fill="#fdba74" stroke="#9a3412" stroke-width="2"/>
-                    <path d="M 32 70 Q 50 85 68 70 Z" fill="#ef4444" stroke="#1e293b" stroke-width="2.5"/>
-                    <rect x="25" y="85" width="50" height="10" rx="4" fill="#f97316"/>
-                </svg>`
-            },
-            {
-                id: 'nobita',
-                name: 'Nobita Kính Cận',
-                passiveDesc: 'Nội tại: Giảm 25% mọi khoản phạt khi đạp trúng ô Thuế / Phạt.',
-                skillName: 'Ngủ Gật Né Nợ',
-                cooldown: 4,
-                skillDesc: 'Bật khiên ngủ gật: Miễn nhiễm 100% tiền thuê nhà hoặc phạt ở lần dính chưởng tới!',
-                color: '#eab308',
-                bg: 'bg-yellow-100 border-yellow-500',
-                svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
-                    <circle cx="50" cy="52" r="42" fill="#fde68a" stroke="#b45309" stroke-width="4"/>
-                    <path d="M 12 45 Q 25 12 50 15 Q 75 12 88 45 Q 70 28 50 30 Q 30 28 12 45 Z" fill="#1e293b"/>
-                    <circle cx="37" cy="48" r="11" fill="#ffffff" stroke="#1e293b" stroke-width="3.5"/>
-                    <circle cx="63" cy="48" r="11" fill="#ffffff" stroke="#1e293b" stroke-width="3.5"/>
-                    <line x1="48" y1="48" x2="52" y2="48" stroke="#1e293b" stroke-width="3.5"/>
-                    <circle cx="37" cy="48" r="3" fill="#1e293b"/>
-                    <circle cx="63" cy="48" r="3" fill="#1e293b"/>
-                    <path d="M 38 72 Q 50 80 62 72" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
-                </svg>`
-            },
-            {
-                id: 'shizuka',
-                name: 'Xuka Dễ Thương',
-                passiveDesc: 'Nội tại: Dừng ô Công Viên / Bắt Đầu nhận thêm +15k tiền vui vẻ.',
-                skillName: 'Tắm Thơm Tho',
-                cooldown: 4,
-                skillDesc: 'Hồi ngay +35.000đ tiền thư giãn và tự động thoát Tù ngay lập tức!',
-                color: '#ec4899',
-                bg: 'bg-pink-100 border-pink-500',
-                svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
-                    <circle cx="20" cy="35" r="12" fill="#1e293b"/>
-                    <circle cx="80" cy="35" r="12" fill="#1e293b"/>
-                    <circle cx="50" cy="52" r="40" fill="#ffedd5" stroke="#be185d" stroke-width="4"/>
-                    <path d="M 14 45 Q 50 12 86 45 Q 65 28 50 32 Q 35 28 14 45 Z" fill="#1e293b"/>
-                    <circle cx="37" cy="48" r="4.5" fill="#1e293b"/>
-                    <circle cx="63" cy="48" r="4.5" fill="#1e293b"/>
-                    <circle cx="28" cy="58" r="5" fill="#f472b6" opacity="0.6"/>
-                    <circle cx="72" cy="58" r="5" fill="#f472b6" opacity="0.6"/>
-                    <path d="M 40 68 Q 50 78 60 68" fill="none" stroke="#be185d" stroke-width="3" stroke-linecap="round"/>
-                </svg>`
-            },
-            {
-                id: 'suneo',
-                name: 'Xeko Mỏ Nhọn',
-                passiveDesc: 'Nội tại: Luôn được giảm 15% giá khi mua đất mới nhờ tài nịnh hót.',
-                skillName: 'Khoe Của Đại Gia',
-                cooldown: 4,
-                skillDesc: 'Nhận ngay +35.000đ tiền bố cho & giảm thêm 25% giá mua đất trong lượt này!',
-                color: '#10b981',
-                bg: 'bg-emerald-100 border-emerald-500',
-                svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
-                    <circle cx="50" cy="52" r="41" fill="#fed7aa" stroke="#047857" stroke-width="4"/>
-                    <path d="M 15 40 L 35 15 L 55 25 L 75 12 L 85 40 Z" fill="#1e293b"/>
-                    <circle cx="38" cy="46" r="4" fill="#1e293b"/>
-                    <circle cx="62" cy="46" r="4" fill="#1e293b"/>
-                    <path d="M 45 60 L 75 64 L 45 70" fill="#fdba74" stroke="#9a3412" stroke-width="2.5" stroke-linejoin="round"/>
-                </svg>`
-            },
-            {
-                id: 'dorami',
-                name: 'Dorami Vàng',
-                passiveDesc: 'Nội tại: Chi phí nâng cấp nhà cửa của Dorami luôn rẻ hơn 20%.',
-                skillName: 'Bánh Mì Tiến Hóa',
-                cooldown: 5,
-                skillDesc: 'Nâng cấp miễn phí +1 cấp cho 1 khu đất sở hữu (hoặc nhận +40k nếu chưa có đất)!',
-                color: '#f59e0b',
-                bg: 'bg-amber-100 border-amber-500',
-                svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
-                    <path d="M 32 16 L 50 28 L 68 16 L 62 34 L 38 34 Z" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
-                    <circle cx="50" cy="54" r="40" fill="#facc15" stroke="#b45309" stroke-width="4"/>
-                    <circle cx="50" cy="58" r="31" fill="#ffffff"/>
-                    <ellipse cx="42" cy="39" rx="7" ry="9" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
-                    <ellipse cx="58" cy="39" rx="7" ry="9" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
-                    <circle cx="43" cy="40" r="2.5" fill="#1e293b"/>
-                    <circle cx="57" cy="40" r="2.5" fill="#1e293b"/>
-                    <circle cx="50" cy="48" r="5" fill="#f472b6"/>
-                    <path d="M 34 65 Q 50 80 66 65" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
-                </svg>`
-            },
-            {
-                id: 'luffy',
-                name: 'Luffy Ăn Quịt',
-                passiveDesc: 'Nội tại: Tung xúc xắc đôi được thưởng ngay +20.000đ tiền ăn mừng.',
-                skillName: 'Cướp Thịt Đại Gia',
-                cooldown: 4,
-                skillDesc: 'Vươn tay cao su cuỗm ngay 25.000đ từ người chơi giàu nhất bàn cờ!',
-                color: '#dc2626',
-                bg: 'bg-red-100 border-red-500',
-                svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
-                    <ellipse cx="50" cy="32" rx="44" ry="14" fill="#facc15" stroke="#ca8a04" stroke-width="3"/>
-                    <circle cx="50" cy="55" r="34" fill="#fed7aa" stroke="#9a3412" stroke-width="3.5"/>
-                    <rect x="20" y="25" width="60" height="7" rx="3" fill="#dc2626"/>
-                    <circle cx="38" cy="48" r="4" fill="#1e293b"/>
-                    <circle cx="62" cy="48" r="4" fill="#1e293b"/>
-                    <path d="M 30 62 Q 50 84 70 62 Z" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
-                </svg>`
-            },
-            {
-                id: 'teacher',
-                name: 'Thầy Chủ Nhiệm',
-                passiveDesc: 'Nội tại: Kẻ nào đi ngang đứng chung ô với Thầy bị thu 10k tiền quỹ lớp!',
-                skillName: 'Gọi Phụ Huynh',
-                cooldown: 5,
-                skillDesc: 'Tống cổ người chơi giàu nhất vào Nhà Tù 1 lượt & phạt 15.000đ!',
-                color: '#4f46e5',
-                bg: 'bg-indigo-100 border-indigo-500',
-                svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
-                    <circle cx="50" cy="52" r="41" fill="#fde68a" stroke="#312e81" stroke-width="4"/>
-                    <path d="M 15 38 Q 50 14 85 38" fill="#475569"/>
-                    <rect x="24" y="42" width="22" height="14" rx="4" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>
-                    <rect x="54" y="42" width="22" height="14" rx="4" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>
-                    <line x1="46" y1="49" x2="54" y2="49" stroke="#1e293b" stroke-width="3"/>
-                    <circle cx="35" cy="49" r="3" fill="#1e293b"/>
-                    <circle cx="65" cy="49" r="3" fill="#1e293b"/>
-                    <path d="M 36 73 Q 50 65 64 73" fill="none" stroke="#991b1b" stroke-width="3.5" stroke-linecap="round"/>
-                </svg>`
-            }
-        ];
-
-        // ==========================================
-        // 4. HỆ THỐNG BẢN ĐỒ NGẪU NHIÊN ĐA DẠNG MỖI VÁN
-        // ==========================================
-        const GRID_COORDS = [
-            { id: 0, row: 7, col: 7 }, { id: 1, row: 7, col: 6 }, { id: 2, row: 7, col: 5 },
-            { id: 3, row: 7, col: 4 }, { id: 4, row: 7, col: 3 }, { id: 5, row: 7, col: 2 },
-            { id: 6, row: 7, col: 1 }, { id: 7, row: 6, col: 1 }, { id: 8, row: 5, col: 1 },
-            { id: 9, row: 4, col: 1 }, { id: 10, row: 3, col: 1 }, { id: 11, row: 2, col: 1 },
-            { id: 12, row: 1, col: 1 }, { id: 13, row: 1, col: 2 }, { id: 14, row: 1, col: 3 },
-            { id: 15, row: 1, col: 4 }, { id: 16, row: 1, col: 5 }, { id: 17, row: 1, col: 6 },
-            { id: 18, row: 1, col: 7 }, { id: 19, row: 2, col: 7 }, { id: 20, row: 3, col: 7 },
-            { id: 21, row: 4, col: 7 }, { id: 22, row: 5, col: 7 }, { id: 23, row: 6, col: 7 }
-        ];
-
-        const MAP_THEMES = [
-            "🌌 Vũ Trụ Anime Hỗn Loạn",
-            "🍋 Phố Cổ Trà Chanh Chém Gió",
-            "🏝️ Đảo Tỷ Phú Lầy Lội",
-            "🏫 Học Viện Báo Thủ Siêu Cấp",
-            "🍜 Thiên Đường Ẩm Thực Vỉa Hè"
-        ];
-
-        // Kho 30 khu đất đa dạng được cân bằng cho vốn 200.000đ
-        const LAND_POOL = [
-            { name: 'Quán Trà Đá Vỉa Hè', price: 20000, rent: 10000, color: 'bg-amber-700', vibe: 'Nơi hóng biến số 1 xóm trọ!' },
-            { name: 'Tiệm Nét Cỏ 5k/Giờ', price: 22000, rent: 11000, color: 'bg-amber-700', vibe: 'Combo mì tôm trứng + Sting dâu!' },
-            { name: 'Xóm Trọ Sinh Viên', price: 25000, rent: 13000, color: 'bg-amber-700', vibe: 'Cuối tháng ăn mì gói qua ngày.' },
-            { name: 'Chợ Đêm Bựa Nhân', price: 28000, rent: 14000, color: 'bg-amber-700', vibe: 'Bán đủ thứ trên trời dưới biển.' },
-            { name: 'Tiệm Bánh Mì Chảo', price: 30000, rent: 15000, color: 'bg-emerald-600', vibe: 'Thơm nức mũi cả con phố!' },
-            { name: 'Quán Bún Đậu Mắm Tôm', price: 32000, rent: 16000, color: 'bg-emerald-600', vibe: 'Ăn xong nhớ nhai kẹo cao su!' },
-            { name: 'Trà Chanh Nhà Thờ', price: 35000, rent: 18000, color: 'bg-emerald-600', vibe: 'Ngồi ghế nhựa bàn chuyện thế giới.' },
-            { name: 'Hẻm Mèo Béo Ú', price: 38000, rent: 19000, color: 'bg-sky-500', vibe: 'Toàn mèo mập nằm phơi nắng.' },
-            { name: 'Đà Lạt Săn Mây', price: 40000, rent: 20000, color: 'bg-sky-500', vibe: 'Sáng mặc áo phao, trưa mặc áo cộc.' },
-            { name: 'Phố Cổ Hội An', price: 42000, rent: 22000, color: 'bg-sky-500', vibe: 'Đèn lồng lung linh check-in mỏi tay.' },
-            { name: 'Cầu Rồng Phun Lửa', price: 45000, rent: 23000, color: 'bg-sky-500', vibe: 'Cuối tuần phun lửa & phun nước!' },
-            { name: 'Phố Đi Bộ Bùi Viện', price: 48000, rent: 25000, color: 'bg-pink-500', vibe: 'Nhạc xập xình xuyên màn đêm.' },
-            { name: 'Vịnh Hạ Long', price: 50000, rent: 26000, color: 'bg-pink-500', vibe: 'Kỳ quan thiên nhiên siêu đỉnh.' },
-            { name: 'Đảo Ngọc Phú Quốc', price: 52000, rent: 27000, color: 'bg-pink-500', vibe: 'Biển xanh cát trắng nắng vàng.' },
-            { name: 'Hồ Hoàn Kiếm', price: 55000, rent: 28000, color: 'bg-indigo-500', vibe: 'Trái tim của thủ đô ngàn năm.' },
-            { name: 'Sân Khấu Chaien', price: 58000, rent: 30000, color: 'bg-orange-600', vibe: 'Ai bước vào cũng phải mua vé nghe hát!' },
-            { name: 'Khu Phố Anime', price: 60000, rent: 32000, color: 'bg-indigo-500', vibe: 'Thiên đường mô hình & truyện tranh.' },
-            { name: 'Lâu Đài Của Xeko', price: 62000, rent: 33000, color: 'bg-teal-600', vibe: 'Toàn đồ chơi điều khiển từ xa xịn xò.' },
-            { name: 'Thủ Đô Tokyo', price: 65000, rent: 35000, color: 'bg-amber-500', vibe: 'Ánh đèn neon rực rỡ cả bầu trời.' },
-            { name: 'Landmark 81', price: 68000, rent: 36000, color: 'bg-amber-500', vibe: 'Đứng trên đỉnh ngắm toàn thành phố.' },
-            { name: 'Vương Quốc Doraemon', price: 70000, rent: 38000, color: 'bg-sky-600', vibe: 'Ngập tràn bánh rán Dorayaki!' },
-            { name: 'Đảo Tỷ Phú Siêu Bựa', price: 75000, rent: 42000, color: 'bg-rose-600', vibe: 'Khu đất đắt giá nhất hành tinh!' }
-        ];
-
-        // Kho 10 loại ô chức năng đặc biệt/hài hước để random cực đa dạng mỗi ván
-        const SPECIAL_POOL = [
-            { type: 'chance', name: 'THẺ BỰA VCL', sub: 'Bốc thẻ lầy', color: 'bg-purple-600', icon: '🤪' },
-            { type: 'business', name: 'TRẠM ĐẦU TƯ', sub: 'Thuê +0.5x', color: 'bg-cyan-600', icon: '📈' },
-            { type: 'evolve', name: 'CỔNG TIẾN HÓA', sub: 'Lên cấp Free', color: 'bg-fuchsia-600', icon: '🧬' },
-            { type: 'penalty', name: 'PHẠT VÔ DUYÊN', sub: 'Trừ tiền bựa', color: 'bg-rose-600', icon: '🤡' },
-            { type: 'park', name: 'CÔNG VIÊN VUI', sub: 'Thưởng +30k', color: 'bg-teal-500', icon: '🎡' },
-            { type: 'tax', name: 'THUẾ MẶT NGẦU', sub: 'Nộp 15k', color: 'bg-amber-600', icon: '😎' },
-            { type: 'gamble', name: 'SÒNG ĐỎ ĐEN', sub: '50/50 +45k', color: 'bg-violet-700', icon: '🎰' },
-            { type: 'teleport', name: 'CỔNG KHÔNG GIAN', sub: 'Bay ngẫu nhiên', color: 'bg-indigo-600', icon: '🌀' },
-            { type: 'swap', name: 'HOÁN ĐỔI VỊ TRÍ', sub: 'Đổi chỗ bạn', color: 'bg-pink-600', icon: '🔀' },
-            { type: 'heal', name: 'TRÀ ĐÁ HỒI CHIÊU', sub: '+20k & Giảm CD', color: 'bg-lime-600', icon: '🍵' }
-        ];
-
-        // Sinh bàn cờ 24 ô hoàn toàn ngẫu nhiên mỗi ván mới
-        function generateRandomBoard() {
-            // Chọn ngẫu nhiên 13 hoặc 14 khu đất từ kho 22 khu đất
-            const landCount = Math.random() < 0.5 ? 13 : 14;
-            const shuffledLands = [...LAND_POOL].sort(() => Math.random() - 0.5).slice(0, landCount);
-
-            // Các vị trí không phải 4 góc (0, 6, 12, 18) -> có 20 ô
-            const nonCornerIds = GRID_COORDS.map(c => c.id).filter(id => ![0, 6, 12, 18].includes(id));
-            const shuffledSlots = [...nonCornerIds].sort(() => Math.random() - 0.5);
-            const landSlotSet = new Set(shuffledSlots.slice(0, landCount));
-
-            let landIdx = 0;
-            const tiles = [];
-
-            GRID_COORDS.forEach(coord => {
-                if (coord.id === 0) {
-                    tiles.push({ ...coord, type: 'start', name: 'XUẤT PHÁT', sub: '+40k/vòng', color: 'bg-emerald-500', icon: '🏁' });
-                } else if (coord.id === 6) {
-                    tiles.push({ ...coord, type: 'jail', name: 'NHÀ TÙ BỰA', sub: 'Thăm tù / Giam', color: 'bg-slate-700', icon: '⛓️' });
-                } else if (coord.id === 12) {
-                    tiles.push({ ...coord, type: 'park', name: 'QUÁN BÁNH RÁN', sub: 'Thưởng +30k', color: 'bg-teal-500', icon: '🥞' });
-                } else if (coord.id === 18) {
-                    tiles.push({ ...coord, type: 'gotojail', name: 'BỊ BẮT TÙ', sub: 'Vào tù ngay', color: 'bg-red-700', icon: '🚔' });
-                } else if (landSlotSet.has(coord.id) && landIdx < shuffledLands.length) {
-                    const l = shuffledLands[landIdx++];
-                    tiles.push({ ...coord, type: 'land', ...l });
-                } else {
-                    const sp = SPECIAL_POOL[Math.floor(Math.random() * SPECIAL_POOL.length)];
-                    tiles.push({ ...coord, ...sp });
-                }
-            });
-            return tiles;
-        }
-
-        // Kho 16 thẻ sự kiện hài hước, bựa bựa
-        const EVENT_CARDS = [
-            { title: "Hát Cho Chaien Nghe!", desc: "Bạn lỡ khen Chaien hát hay, Chaien xúc động bo cho bạn +35.000đ!", money: 35000, type: 'bonus' },
-            { title: "Trượt Vỏ Chuối!", desc: "Bạn đạp trúng vỏ chuối của Nobita, văng mất 20.000đ tiền lẻ!", money: -20000, type: 'penalty' },
-            { title: "Nhặt Được Đèn Thần...", desc: "Đèn thần hiện ra nhưng lười quá chỉ cho bạn 25.000đ rồi ngủ tiếp!", money: 25000, type: 'bonus' },
-            { title: "Bị Đòi Nợ Trà Đá!", desc: "Bà chủ quán trà đá gõ cửa đòi nợ cũ, mất ngay 22.000đ!", money: -22000, type: 'penalty' },
-            { title: "Cánh Cửa Thần Kỳ Lỗi!", desc: "Cửa mở nhầm vào kho báu, bạn lụm được +40.000đ tiền thừa!", money: 40000, type: 'bonus' },
-            { title: "Mất Ví Vì Mải Ngắm Mèo!", desc: "Mải ngắm Doraemon béo ú, bạn bị móc túi mất 25.000đ!", money: -25000, type: 'penalty' },
-            { title: "Livestream Bán Nước Mía", desc: "Chốt đơn rần rần 100 ly nước mía siêu to khổng lồ, lời +30.000đ!", money: 30000, type: 'bonus' },
-            { title: "Về Vạch Xuất Phát Thần Tốc", desc: "Chong chóng tre bay thẳng về Xuất Phát và nhận +40.000đ!", moveTo: 0, money: 40000, type: 'bonus' },
-            { title: "Trúng Số Độc Đắc... Giải Khuyến Khích", desc: "Trúng 2 số cuối tờ vé số, nhận ngay +30.000đ!", money: 30000, type: 'bonus' },
-            { title: "Bị Chim Bồ Câu Ị Lên Đầu", desc: "Tốn 15.000đ mua dầu gội đầu gấp!", money: -15000, type: 'penalty' },
-            { title: "Mượn Tiền Không Trả?", desc: "Bạn lỡ làm rơi 18.000đ vào cống thoát nước!", money: -18000, type: 'penalty' },
-            { title: "Nạp Lại Năng Lượng Siêu Cấp", desc: "Ăn trọn 1 đĩa bánh rán, hồi ngay kỹ năng nhân vật & +15.000đ!", money: 15000, resetSkill: true, type: 'bonus' }
-        ];
-
-        let BOARD_TILES = generateRandomBoard();
-
-        // ==========================================
-        // 5. TRẠNG THÁI CỤC BỘ & HÀM TIỆN ÍCH
-        // ==========================================
-        let localPlayer = {
-            id: 'p_' + Math.random().toString(36).substring(2, 9),
-            name: '',
-            charId: 'doraemon'
-        };
-        let currentRoomId = null;
-        let roomState = null;
-        let isAnimatingMove = false;
-        let isPassAndPlay = false;
-
-        function formatVND(amount) {
-            return new Intl.NumberFormat('vi-VN').format(Math.round(amount)) + ' đ';
-        }
-        function formatShortVND(amount) {
-            return Math.round(amount / 1000) + 'k';
-        }
-
-        function showToast(msg, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            const colors = {
-                info: 'bg-slate-800 border-blue-400 text-white',
-                success: 'bg-emerald-600 border-emerald-300 text-white',
-                error: 'bg-rose-600 border-rose-300 text-white',
-                warn: 'bg-amber-500 border-amber-200 text-slate-900'
-            };
-            toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border-2 shadow-xl font-bold text-sm transition-all transform translate-y-0 ${colors[type] || colors.info}`;
-            toast.innerText = msg;
-            container.appendChild(toast);
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                setTimeout(() => toast.remove(), 300);
-            }, 3200);
-        }
-
+// ... existing code ... -->
         // Thả biểu cảm bay vui nhộn ở trung tâm bàn cờ
-        window.sendFunnyReaction = function(text) {
+        function renderFloatingReaction(senderName, text) {
             playSound('laugh');
             const container = document.getElementById('floating-reactions');
             if (!container) return;
@@ -838,131 +610,50 @@
             const offsetX = (Math.random() - 0.5) * 120;
             bubble.style.marginLeft = `${offsetX}px`;
             bubble.className = 'reaction-bubble bg-white/95 border-2 border-amber-400 px-3 py-1.5 rounded-full shadow-xl font-cartoon text-xs sm:text-base text-slate-800';
-            bubble.innerText = `${localPlayer.name}: ${text}`;
+            bubble.innerText = `${senderName}: ${text}`;
             container.appendChild(bubble);
             setTimeout(() => bubble.remove(), 2200);
+        }
+
+        window.sendFunnyReaction = function(text) {
+            renderFloatingReaction(localPlayer.name, text);
+            if (onlineMode === 'peer-host') {
+                peerConnections.forEach(c => {
+                    if (c && c.open) c.send({ type: 'REACTION', name: localPlayer.name, text });
+                });
+            } else if (onlineMode === 'peer-guest' && hostConn && hostConn.open) {
+                hostConn.send({ type: 'REACTION', name: localPlayer.name, text });
+            }
         };
 
-        // Đồng bộ trạng thái phòng (Firestore hoặc Local)
+        // Đồng bộ trạng thái phòng (Firebase / PeerJS Host-Guest / Local)
         async function syncRoomUpdate(patch) {
             if (!roomState) return;
             Object.assign(roomState, patch);
-            if (!isOfflineMode && db && currentRoomId) {
+            if (onlineMode === 'firebase' && db && currentRoomId) {
                 try {
                     const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoomId);
                     await updateDoc(roomRef, patch);
                 } catch (e) {
                     console.error("Lỗi cập nhật Firestore:", e);
                 }
+            } else if (onlineMode === 'peer-host') {
+                broadcastPeerState();
+                if (roomState.status === 'waiting') renderWaitingRoom();
+                else renderGameScreen();
+            } else if (onlineMode === 'peer-guest') {
+                if (hostConn && hostConn.open) {
+                    hostConn.send({ type: 'PATCH', patch });
+                }
+                renderGameScreen();
             } else {
-                renderGameScreen(roomState);
+                renderGameScreen();
             }
         }
 
         // Mô hình nhà 3D thu nhỏ (SVG) hiển thị trên ô đất theo cấp độ (1 -> 4)
-        function getHouseModelSVG(level) {
-            if (!level || level <= 0) return '';
-            if (level === 1) {
-                return `<div class="flex items-center justify-center" title="Nhà Cấp 1">
-                    <svg class="w-4 h-4 sm:w-5 sm:h-5 drop-shadow" viewBox="0 0 32 32">
-                        <polygon points="16,4 4,15 28,15" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
-                        <rect x="7" y="15" width="18" height="13" fill="#fef08a" stroke="#854d0e" stroke-width="2"/>
-                        <rect x="13" y="20" width="6" height="8" fill="#78350f"/>
-                    </svg>
-                </div>`;
-            } else if (level === 2) {
-                return `<div class="flex items-center justify-center" title="Nhà Phố 2 Tầng">
-                    <svg class="w-4 h-4 sm:w-5 sm:h-5 drop-shadow" viewBox="0 0 32 32">
-                        <polygon points="16,3 3,14 29,14" fill="#2563eb" stroke="#1e3a8a" stroke-width="2"/>
-                        <rect x="6" y="14" width="20" height="15" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
-                        <rect x="9" y="17" width="5" height="4" fill="#38bdf8"/>
-                        <rect x="18" y="17" width="5" height="4" fill="#38bdf8"/>
-                        <rect x="13" y="23" width="6" height="6" fill="#1e293b"/>
-                    </svg>
-                </div>`;
-            } else if (level === 3) {
-                return `<div class="flex items-center justify-center" title="Biệt Thự Sang Trọng">
-                    <svg class="w-5 h-5 sm:w-6 sm:h-6 drop-shadow" viewBox="0 0 36 36">
-                        <polygon points="18,2 2,14 34,14" fill="#9333ea" stroke="#581c87" stroke-width="2"/>
-                        <rect x="5" y="14" width="26" height="18" fill="#fae8ff" stroke="#6b21a8" stroke-width="2"/>
-                        <rect x="9" y="18" width="6" height="6" fill="#facc15"/>
-                        <rect x="21" y="18" width="6" height="6" fill="#facc15"/>
-                        <path d="M 14 32 L 14 25 Q 18 22 22 25 L 22 32 Z" fill="#7e22ce"/>
-                    </svg>
-                </div>`;
-            } else {
-                return `<div class="flex items-center justify-center" title="Khách Sạn 5 Sao Tỷ Phú">
-                    <svg class="w-6 h-6 sm:w-7 sm:h-7 drop-shadow-md" viewBox="0 0 40 40">
-                        <polygon points="20,1 14,8 26,8" fill="#f59e0b"/>
-                        <rect x="10" y="8" width="20" height="28" rx="2" fill="#fbbf24" stroke="#92400e" stroke-width="2"/>
-                        <rect x="13" y="12" width="4" height="4" fill="#ffffff"/>
-                        <rect x="23" y="12" width="4" height="4" fill="#ffffff"/>
-                        <rect x="13" y="19" width="4" height="4" fill="#ffffff"/>
-                        <rect x="23" y="19" width="4" height="4" fill="#ffffff"/>
-                        <rect x="16" y="28" width="8" height="8" fill="#b45309"/>
-                        <text x="20" y="7" font-size="6" text-anchor="middle" fill="#fff" font-weight="bold">★</text>
-                    </svg>
-                </div>`;
-            }
-        }
-
-        // ==========================================
-        // 6. XỬ LÝ MÀN HÌNH ĐĂNG NHẬP & SẢNH CHỜ
-        // ==========================================
-        function renderCharacterSelection() {
-            const grid = document.getElementById('character-grid');
-            grid.innerHTML = '';
-            CHARACTERS.forEach(char => {
-                const isSelected = localPlayer.charId === char.id;
-                const card = document.createElement('div');
-                card.className = `cursor-pointer rounded-2xl p-2 border-2 flex flex-col items-center transition-all ${
-                    isSelected ? `${char.bg} scale-[1.03] shadow-md ring-2 ring-blue-500` : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
-                }`;
-                card.innerHTML = `
-                    <div class="w-11 h-11 sm:w-12 sm:h-12 mb-1">${char.svg}</div>
-                    <span class="text-xs font-extrabold text-slate-800 text-center">${char.name}</span>
-                    <span class="text-[9px] font-black text-purple-700 bg-purple-100 px-1.5 py-0.5 rounded mt-0.5 text-center">⚡ ${char.skillName} (CD ${char.cooldown})</span>
-                    <p class="text-[9px] text-emerald-700 font-bold text-center mt-1 leading-tight">${char.passiveDesc}</p>
-                    <p class="text-[9px] text-slate-600 text-center mt-0.5 leading-tight">${char.skillDesc}</p>
-                `;
-                card.onclick = () => {
-                    localPlayer.charId = char.id;
-                    renderCharacterSelection();
-                };
-                grid.appendChild(card);
-            });
-        }
-
-        document.getElementById('btn-to-lobby').onclick = () => {
-            initAudio();
-            const nameInput = document.getElementById('input-player-name').value.trim();
-            if (!nameInput) {
-                showToast("Vui lòng nhập tên của bạn trước khi vào sảnh!", "warn");
-                return;
-            }
-            localPlayer.name = nameInput;
-            const charObj = CHARACTERS.find(c => c.id === localPlayer.charId);
-            document.getElementById('lobby-avatar').innerHTML = charObj.svg;
-            document.getElementById('lobby-player-name').innerText = localPlayer.name;
-
-            document.getElementById('screen-login').classList.add('hidden');
-            document.getElementById('screen-lobby').classList.remove('hidden');
-            playSound('buy');
-        };
-
-        document.getElementById('btn-back-login').onclick = () => {
-            document.getElementById('screen-lobby').classList.add('hidden');
-            document.getElementById('screen-login').classList.remove('hidden');
-        };
-
-        function generateRoomCode() {
-            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-            let code = '';
-            for (let i = 0; i < 4; i++) code += chars.charAt(Math.floor(Math.random() * chars.length));
-            return code;
-        }
-
-        // Tạo phòng mới trên Firestore
+// ... existing code ... -->
+        // Tạo phòng mới (Ưu tiên Firebase nếu có, mặc định dùng PeerJS Online P2P)
         document.getElementById('btn-create-room').onclick = async () => {
             initAudio();
             const btnCreate = document.getElementById('btn-create-room');
@@ -970,138 +661,24 @@
             btnCreate.disabled = true;
             btnCreate.innerText = '⏳ ĐANG TẠO PHÒNG...';
 
-            try {
-                if (!db || !currentUser) await initFirebase();
-                if (!db || !currentUser) {
-                    showToast("⚠️ Chế độ Online chưa cấu hình máy chủ! Hãy dùng nút 'Đấu Với 3 Bot Siêu Lầy' hoặc '2 Người Chơi Cùng Máy' ở trên nhé.", "warn");
-                    return;
-                }
-
-                const roomCode = generateRoomCode();
-                const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
-                const newBoard = generateRandomBoard();
-                const theme = MAP_THEMES[Math.floor(Math.random() * MAP_THEMES.length)];
-                BOARD_TILES = newBoard;
-
-                const initialRoomData = {
-                    roomId: roomCode,
-                    hostId: localPlayer.id,
-                    status: 'waiting',
-                    turnIndex: 0,
-                    turnPhase: 'roll',
-                    dice: [1, 1],
-                    mapTheme: theme,
-                    boardTiles: newBoard,
-                    lastEvent: `Bản đồ "${theme}" đã khởi tạo! Vốn 200.000đ mỗi người.`,
-                    logs: [`🏠 ${localPlayer.name} đã tạo phòng ${roomCode} (${theme} • Vốn 200k).`],
-                    players: [
-                        {
-                            id: localPlayer.id,
-                            name: localPlayer.name,
-                            charId: localPlayer.charId,
-                            money: 200000,
-                            pos: 0,
-                            jailTurns: 0,
-                            skillCooldown: 0,
-                            bankrupt: false
-                        }
-                    ],
-                    properties: {}
-                };
-
-                await setDoc(roomRef, initialRoomData);
-                subscribeToRoom(roomCode);
-                showToast(`Đã tạo phòng ${roomCode}! Gửi mã cho bạn bè cùng chơi.`, "success");
-            } catch (e) {
-                console.error("Lỗi tạo phòng:", e);
-                showToast("Không thể kết nối phòng Online. Bạn có thể chơi ngay chế độ Bot / Cùng máy!", "error");
-            } finally {
-                btnCreate.disabled = false;
-                btnCreate.innerText = originalText;
-            }
-        };
-
-        // Chế độ Đấu với 3 Bot siêu lầy
-        document.getElementById('btn-play-offline').onclick = () => {
-            initAudio();
-            isOfflineMode = true;
-            isPassAndPlay = false;
-            currentRoomId = 'BOT-4P';
-            const otherChars = CHARACTERS.filter(c => c.id !== localPlayer.charId).sort(() => Math.random() - 0.5).slice(0, 3);
+            const roomCode = generateRoomCode();
             const newBoard = generateRandomBoard();
             const theme = MAP_THEMES[Math.floor(Math.random() * MAP_THEMES.length)];
             BOARD_TILES = newBoard;
+            renderedBoardSignature = roomCode + '_' + newBoard.map(t => t.name).join('|');
             buildBoardDOM();
 
-            const players = [
-                {
-                    id: localPlayer.id,
-                    name: localPlayer.name,
-                    charId: localPlayer.charId,
-                    money: 200000,
-                    pos: 0,
-                    jailTurns: 0,
-                    skillCooldown: 0,
-                    bankrupt: false,
-                    isBot: false
-                },
-                ...otherChars.map((bc, idx) => ({
-                    id: `bot_${idx + 1}`,
-                    name: `${bc.name} (Bot)`,
-                    charId: bc.id,
-                    money: 200000,
-                    pos: 0,
-                    jailTurns: 0,
-                    skillCooldown: 0,
-                    bankrupt: false,
-                    isBot: true
-                }))
-            ];
-
-            roomState = {
-                roomId: 'BOT-4P',
+            const initialRoomData = {
+                roomId: roomCode,
                 hostId: localPlayer.id,
-                status: 'playing',
+                status: 'waiting',
                 turnIndex: 0,
                 turnPhase: 'roll',
                 dice: [1, 1],
                 mapTheme: theme,
                 boardTiles: newBoard,
-                lastEvent: `Khởi đầu 200.000đ tại ${theme}! Lượt của ${localPlayer.name}.`,
-                logs: [`🤖 Đại chiến 4 người tại ${theme}! Mỗi người có 200.000đ khởi nghiệp.`],
-                players,
-                properties: {}
-            };
-
-            document.getElementById('screen-lobby').classList.add('hidden');
-            document.getElementById('screen-game').classList.remove('hidden');
-            renderGameScreen(null);
-            showToast(`Đã vào ${theme}!`, "success");
-        };
-
-        // Chế độ 2 Người Chơi Cùng Máy (Pass & Play)
-        document.getElementById('btn-play-passplay').onclick = () => {
-            initAudio();
-            isOfflineMode = true;
-            isPassAndPlay = true;
-            currentRoomId = 'LOCAL-2P';
-            const p2Char = CHARACTERS.find(c => c.id !== localPlayer.charId) || CHARACTERS[1];
-            const newBoard = generateRandomBoard();
-            const theme = MAP_THEMES[Math.floor(Math.random() * MAP_THEMES.length)];
-            BOARD_TILES = newBoard;
-            buildBoardDOM();
-
-            roomState = {
-                roomId: 'CÙNG MÁY',
-                hostId: localPlayer.id,
-                status: 'playing',
-                turnIndex: 0,
-                turnPhase: 'roll',
-                dice: [1, 1],
-                mapTheme: theme,
-                boardTiles: newBoard,
-                lastEvent: `Chế độ 2 người cùng máy! Lượt của ${localPlayer.name}.`,
-                logs: [`👥 Trận đấu 2 người cùng máy bắt đầu tại ${theme}! Vốn 200k mỗi người.`],
+                lastEvent: `Bản đồ "${theme}" đã khởi tạo! Vốn 200.000đ mỗi người.`,
+                logs: [`🏠 ${localPlayer.name} đã tạo phòng ${roomCode} (${theme} • Vốn 200k).`],
                 players: [
                     {
                         id: localPlayer.id,
@@ -1111,83 +688,219 @@
                         pos: 0,
                         jailTurns: 0,
                         skillCooldown: 0,
-                        bankrupt: false,
-                        isBot: false
-                    },
-                    {
-                        id: 'local_p2',
-                        name: `${p2Char.name} (P2)`,
-                        charId: p2Char.id,
-                        money: 200000,
-                        pos: 0,
-                        jailTurns: 0,
-                        skillCooldown: 0,
-                        bankrupt: false,
-                        isBot: false
+                        bankrupt: false
                     }
                 ],
                 properties: {}
             };
 
-            document.getElementById('screen-lobby').classList.add('hidden');
-            document.getElementById('screen-game').classList.remove('hidden');
-            renderGameScreen(null);
-            showToast("Chế độ 2 người cùng máy sẵn sàng!", "success");
+            try {
+                if (db && currentUser) {
+                    const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
+                    await setDoc(roomRef, initialRoomData);
+                    onlineMode = 'firebase';
+                    subscribeToRoom(roomCode);
+                    showToast(`Đã tạo phòng Online ${roomCode}! Gửi mã cho bạn bè.`, "success");
+                } else {
+                    if (typeof Peer === 'undefined') {
+                        throw new Error("Thư viện kết nối P2P chưa tải xong, vui lòng thử lại!");
+                    }
+                    cleanupPeerNetwork();
+                    await new Promise((resolve, reject) => {
+                        const peer = new Peer('cotyphu-woad-' + roomCode, { debug: 0 });
+                        const timeout = setTimeout(() => {
+                            peer.destroy();
+                            reject(new Error("Kết nối máy chủ P2P quá thời gian, hãy bấm Tạo Phòng lại!"));
+                        }, 8000);
+
+                        peer.on('open', () => {
+                            clearTimeout(timeout);
+                            peerInstance = peer;
+                            onlineMode = 'peer-host';
+                            currentRoomId = roomCode;
+                            roomState = initialRoomData;
+                            renderWaitingRoom();
+                            showToast(`Đã tạo phòng Online ${roomCode}! Gửi mã ID cho bạn bè vào chơi.`, "success");
+                            resolve();
+                        });
+
+                        peer.on('connection', (conn) => {
+                            peerConnections.push(conn);
+                            conn.on('data', (msg) => {
+                                if (!msg || typeof msg !== 'object') return;
+                                if (msg.type === 'JOIN' && msg.player) {
+                                    if (roomState.status !== 'waiting') {
+                                        conn.send({ type: 'ERROR', message: 'Phòng này đã bắt đầu ván chơi!' });
+                                        return;
+                                    }
+                                    if (roomState.players.length >= 4 && !roomState.players.some(p => p.id === msg.player.id)) {
+                                        conn.send({ type: 'ERROR', message: 'Phòng đã đủ tối đa 4 người chơi!' });
+                                        return;
+                                    }
+                                    if (!roomState.players.some(p => p.id === msg.player.id)) {
+                                        roomState.players.push(msg.player);
+                                        roomState.logs.push(`👋 ${msg.player.name} đã tham gia phòng!`);
+                                        showToast(`${msg.player.name} vừa vào phòng!`, "info");
+                                    }
+                                    renderWaitingRoom();
+                                    broadcastPeerState();
+                                } else if (msg.type === 'PATCH' && msg.patch) {
+                                    Object.assign(roomState, msg.patch);
+                                    broadcastPeerState();
+                                    if (roomState.status === 'waiting') renderWaitingRoom();
+                                    else renderGameScreen();
+                                } else if (msg.type === 'REACTION') {
+                                    renderFloatingReaction(msg.name, msg.text);
+                                    peerConnections.forEach(c => {
+                                        if (c !== conn && c.open) c.send(msg);
+                                    });
+                                }
+                            });
+                            conn.on('close', () => {
+                                peerConnections = peerConnections.filter(c => c !== conn);
+                            });
+                        });
+
+                        peer.on('error', (err) => {
+                            clearTimeout(timeout);
+                            reject(new Error(err.type === 'unavailable-id' ? 'Mã phòng bị trùng, bấm Tạo Phòng lại nhé!' : 'Lỗi kết nối P2P: ' + err.type));
+                        });
+                    });
+                }
+            } catch (e) {
+                console.error("Lỗi tạo phòng:", e);
+                showToast(e.message || "Không thể tạo phòng Online!", "error");
+            } finally {
+                btnCreate.disabled = false;
+                btnCreate.innerText = originalText;
+            }
         };
 
-        // Tham gia phòng Online bằng ID
+        // Chế độ Đấu với 3 Bot siêu lầy
+        document.getElementById('btn-play-offline').onclick = () => {
+            initAudio();
+            cleanupPeerNetwork();
+            onlineMode = 'offline';
+            isPassAndPlay = false;
+            currentRoomId = 'BOT-4P';
+// ... existing code ... -->
+        // Chế độ 2 Người Chơi Cùng Máy (Pass & Play)
+        document.getElementById('btn-play-passplay').onclick = () => {
+            initAudio();
+            cleanupPeerNetwork();
+            onlineMode = 'offline';
+            isPassAndPlay = true;
+            currentRoomId = 'LOCAL-2P';
+// ... existing code ... -->
+        // Tham gia phòng Online bằng ID (Firebase hoặc PeerJS P2P)
         document.getElementById('btn-join-room').onclick = async () => {
             initAudio();
-            if (!db || !currentUser) {
-                await initFirebase();
-                if (!db || !currentUser) {
-                    showToast("Máy chủ Online chưa bật. Hãy dùng chế độ Đấu Bot hoặc 2 Người Cùng Máy!", "warn");
-                    return;
-                }
-            }
             const code = document.getElementById('input-room-id').value.trim().toUpperCase();
             if (code.length < 4) {
                 showToast("Vui lòng nhập đúng mã ID phòng 4 ký tự!", "warn");
                 return;
             }
 
-            const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+            const btnJoin = document.getElementById('btn-join-room');
+            const originalText = btnJoin.innerText;
+            btnJoin.disabled = true;
+            btnJoin.innerText = '⏳ ĐANG VÀO...';
+
+            const playerPayload = {
+                id: localPlayer.id,
+                name: localPlayer.name,
+                charId: localPlayer.charId,
+                money: 200000,
+                pos: 0,
+                jailTurns: 0,
+                skillCooldown: 0,
+                bankrupt: false
+            };
+
             try {
-                const snap = await getDoc(roomRef);
-                if (!snap.exists()) {
-                    showToast("Không tìm thấy phòng có mã " + code, "error");
-                    return;
-                }
-                const data = snap.data();
-                if (data.status !== 'waiting') {
-                    showToast("Phòng này đã bắt đầu ván chơi!", "error");
-                    return;
-                }
-                if (data.players.length >= 4 && !data.players.some(p => p.id === localPlayer.id)) {
-                    showToast("Phòng đã đủ tối đa 4 người chơi!", "error");
-                    return;
-                }
+                if (db && currentUser) {
+                    const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code);
+                    const snap = await getDoc(roomRef);
+                    if (!snap.exists()) {
+                        showToast("Không tìm thấy phòng có mã " + code, "error");
+                        return;
+                    }
+                    const data = snap.data();
+                    if (data.status !== 'waiting') {
+                        showToast("Phòng này đã bắt đầu ván chơi!", "error");
+                        return;
+                    }
+                    if (data.players.length >= 4 && !data.players.some(p => p.id === localPlayer.id)) {
+                        showToast("Phòng đã đủ tối đa 4 người chơi!", "error");
+                        return;
+                    }
 
-                if (!data.players.some(p => p.id === localPlayer.id)) {
-                    const updatedPlayers = [...data.players, {
-                        id: localPlayer.id,
-                        name: localPlayer.name,
-                        charId: localPlayer.charId,
-                        money: 200000,
-                        pos: 0,
-                        jailTurns: 0,
-                        skillCooldown: 0,
-                        bankrupt: false
-                    }];
-                    const updatedLogs = [...data.logs, `👋 ${localPlayer.name} đã tham gia phòng!`];
-                    await updateDoc(roomRef, { players: updatedPlayers, logs: updatedLogs });
-                }
+                    if (!data.players.some(p => p.id === localPlayer.id)) {
+                        const updatedPlayers = [...data.players, playerPayload];
+                        const updatedLogs = [...data.logs, `👋 ${localPlayer.name} đã tham gia phòng!`];
+                        await updateDoc(roomRef, { players: updatedPlayers, logs: updatedLogs });
+                    }
 
-                subscribeToRoom(code);
-                showToast(`Đã vào phòng ${code} thành công!`, "success");
+                    onlineMode = 'firebase';
+                    subscribeToRoom(code);
+                    showToast(`Đã vào phòng ${code} thành công!`, "success");
+                } else {
+                    if (typeof Peer === 'undefined') {
+                        throw new Error("Thư viện kết nối P2P chưa tải xong!");
+                    }
+                    cleanupPeerNetwork();
+                    await new Promise((resolve, reject) => {
+                        const peer = new Peer({ debug: 0 });
+                        const timeout = setTimeout(() => {
+                            peer.destroy();
+                            reject(new Error(`Không tìm thấy phòng "${code}" hoặc chủ phòng đã thoát!`));
+                        }, 8000);
+
+                        peer.on('open', () => {
+                            const conn = peer.connect('cotyphu-woad-' + code, { reliable: true });
+                            conn.on('open', () => {
+                                clearTimeout(timeout);
+                                peerInstance = peer;
+                                hostConn = conn;
+                                onlineMode = 'peer-guest';
+                                currentRoomId = code;
+                                conn.send({ type: 'JOIN', player: playerPayload });
+                                showToast(`Đã kết nối vào phòng ${code}!`, "success");
+                                resolve();
+                            });
+
+                            conn.on('data', (msg) => {
+                                if (!msg || typeof msg !== 'object') return;
+                                if (msg.type === 'STATE' && msg.state) {
+                                    applyIncomingRoomState(msg.state);
+                                } else if (msg.type === 'REACTION') {
+                                    renderFloatingReaction(msg.name, msg.text);
+                                } else if (msg.type === 'ERROR') {
+                                    showToast(msg.message || "Không thể vào phòng!", "error");
+                                    cleanupPeerNetwork();
+                                } else if (msg.type === 'ROOM_CLOSED') {
+                                    showToast("Chủ phòng đã đóng phòng!", "error");
+                                    setTimeout(() => location.reload(), 1200);
+                                }
+                            });
+
+                            conn.on('close', () => {
+                                showToast("Mất kết nối với chủ phòng!", "error");
+                            });
+                        });
+
+                        peer.on('error', () => {
+                            clearTimeout(timeout);
+                            reject(new Error(`Không tìm thấy phòng có mã ${code}!`));
+                        });
+                    });
+                }
             } catch (e) {
                 console.error(e);
-                showToast("Lỗi khi vào phòng!", "error");
+                showToast(e.message || "Lỗi khi vào phòng!", "error");
+            } finally {
+                btnJoin.disabled = false;
+                btnJoin.innerText = originalText;
             }
         };
 
@@ -1204,6 +917,11 @@
 
         document.getElementById('btn-leave-room').onclick = () => {
             if (unsubscribeRoom) unsubscribeRoom();
+            if (onlineMode === 'peer-host') {
+                peerConnections.forEach(c => { if (c && c.open) c.send({ type: 'ROOM_CLOSED' }); });
+            }
+            cleanupPeerNetwork();
+            onlineMode = 'offline';
             currentRoomId = null;
             roomState = null;
             document.getElementById('lobby-waiting-room').classList.add('hidden');
@@ -1222,12 +940,12 @@
         };
 
         // ==========================================
-        // 7. LẮNG NGHE ĐỒNG BỘ PHÒNG REAL-TIME
+        // 7. LẮNG NGHE ĐỒNG BỘ PHÒNG REAL-TIME (FIREBASE)
         // ==========================================
         function subscribeToRoom(roomCode) {
             if (unsubscribeRoom) unsubscribeRoom();
             currentRoomId = roomCode;
-            isOfflineMode = false;
+            onlineMode = 'firebase';
             const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
 
             unsubscribeRoom = onSnapshot(roomRef, (docSnap) => {
@@ -1236,20 +954,7 @@
                     location.reload();
                     return;
                 }
-                const prevState = roomState;
-                roomState = docSnap.data();
-                if (roomState.boardTiles && Array.isArray(roomState.boardTiles) && roomState.boardTiles.length === 24) {
-                    BOARD_TILES = roomState.boardTiles;
-                    buildBoardDOM();
-                }
-
-                if (roomState.status === 'waiting') {
-                    renderWaitingRoom();
-                } else if (roomState.status === 'playing' || roomState.status === 'finished') {
-                    document.getElementById('screen-lobby').classList.add('hidden');
-                    document.getElementById('screen-game').classList.remove('hidden');
-                    renderGameScreen(prevState);
-                }
+                applyIncomingRoomState(docSnap.data());
             }, (error) => {
                 console.error("Lỗi đồng bộ phòng:", error);
             });
