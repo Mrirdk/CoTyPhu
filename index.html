@@ -3,17 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Cờ Tỷ Phú Hoạt Hình - Bản Tiến Hóa</title>
+    <title>Cờ Tỷ Phú Hoạt Hình - Bản Tiến Hóa Siêu Bựa</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Google Fonts: Nunito & Fredoka cho phong cách hoạt hình vui nhộn -->
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
-    <!-- Tone.js cho hiệu ứng âm thanh tổng hợp -->
+    <!-- Tone.js cho hiệu ứng âm thanh tổng hợp (không dùng URL ngoài) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     <style>
         body {
             font-family: 'Nunito', sans-serif;
-            background: radial-gradient(circle at top left, #3b82f6, #1d4ed8, #1e1b4b);
+            background: radial-gradient(circle at top left, #2563eb, #1e40af, #1e1b4b);
             color: #1e293b;
             overflow-x: hidden;
             user-select: none;
@@ -36,7 +36,7 @@
             box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
         }
         .btn-cartoon:disabled {
-            opacity: 0.5;
+            opacity: 0.55;
             cursor: not-allowed;
         }
 
@@ -82,21 +82,32 @@
             100% { transform: rotate(360deg) scale(1); }
         }
         .rolling {
-            animation: diceRoll 0.4s ease-in-out infinite;
+            animation: diceRoll 0.35s ease-in-out infinite;
         }
 
         /* Hiệu ứng nhân vật nhảy trên bàn cờ */
         @keyframes tokenBounce {
             0%, 100% { transform: translateY(0) scale(1); }
-            50% { transform: translateY(-10px) scale(1.15); }
+            50% { transform: translateY(-9px) scale(1.15); }
         }
         .player-token {
-            transition: all 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
             filter: drop-shadow(0 4px 4px rgba(0,0,0,0.45));
         }
         .active-turn-token {
-            animation: tokenBounce 1s infinite;
+            animation: tokenBounce 0.95s infinite;
             z-index: 25;
+        }
+
+        /* Hiệu ứng biểu cảm bay bựa */
+        @keyframes floatReaction {
+            0% { transform: translateY(20px) scale(0.5); opacity: 0; }
+            20% { transform: translateY(0) scale(1.15); opacity: 1; }
+            80% { transform: translateY(-35px) scale(1); opacity: 1; }
+            100% { transform: translateY(-65px) scale(0.8); opacity: 0; }
+        }
+        .reaction-bubble {
+            animation: floatReaction 2.2s ease-out forwards;
         }
 
         /* Thanh cuộn đẹp */
@@ -107,52 +118,57 @@
 </head>
 <body class="min-h-screen flex flex-col justify-between">
 
-    <!-- THÔNG BÁO NỔI (TOAST / NOTIFICATION) THAY THẾ ALERT -->
+    <!-- THÔNG BÁO NỔI (TOAST) THAY THẾ ALERT -->
     <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none max-w-sm w-full px-4"></div>
 
     <!-- MÀN HÌNH 1: ĐĂNG NHẬP & CHỌN NHÂN VẬT -->
-    <div id="screen-login" class="flex-1 flex items-center justify-center p-4">
-        <div class="bg-white/95 backdrop-blur-md rounded-3xl p-6 sm:p-8 max-w-xl w-full shadow-2xl border-4 border-amber-400">
-            <div class="text-center mb-6">
-                <div class="inline-block bg-gradient-to-r from-amber-400 to-orange-500 text-white font-cartoon text-xs sm:text-sm px-4 py-1 rounded-full uppercase tracking-wider shadow mb-2">
-                    Bản Tiến Hóa 200k Khởi Nghiệp • Kỹ Năng Nhân Vật & Siêu Bựa
+    <div id="screen-login" class="flex-1 flex items-center justify-center p-3 sm:p-5">
+        <div class="bg-white/95 backdrop-blur-md rounded-3xl p-5 sm:p-7 max-w-3xl w-full shadow-2xl border-4 border-amber-400">
+            <div class="text-center mb-5">
+                <div class="inline-block bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white font-cartoon text-xs sm:text-sm px-4 py-1 rounded-full uppercase tracking-wider shadow mb-2">
+                    Vốn Khởi Nghiệp 200k • Map Ngẫu Nhiên Mỗi Ván • 8 Siêu Nhân Vật
                 </div>
                 <h1 class="text-3xl sm:text-5xl font-cartoon font-bold text-blue-700 drop-shadow-sm">
                     CỜ TỶ PHÚ HOẠT HÌNH
                 </h1>
-                <p class="text-slate-600 text-sm sm:text-base mt-1 font-semibold">Mỗi ván 1 bàn cờ ngẫu nhiên • Kỹ năng đặc biệt • Sự kiện hài bựa!</p>
+                <p class="text-slate-600 text-xs sm:text-base mt-1 font-bold">
+                    Kỹ năng chủ động + Nội tại bá đạo • Bàn cờ biến hóa khôn lường • Thẻ sự kiện siêu lầy!
+                </p>
             </div>
 
             <!-- Nhập tên người chơi -->
-            <div class="mb-5">
-                <label class="block text-slate-700 font-bold mb-2 text-sm uppercase tracking-wide">Tên hiển thị của bạn:</label>
-                <input type="text" id="input-player-name" maxlength="14" placeholder="Nhập tên (VD: Nobita Báo Thủ)..." 
-                    class="w-full px-4 py-3 rounded-2xl border-2 border-blue-300 focus:border-blue-600 focus:outline-none text-lg font-bold text-slate-800 bg-blue-50/50 transition">
+            <div class="mb-4">
+                <label class="block text-slate-700 font-extrabold mb-1.5 text-xs sm:text-sm uppercase tracking-wide">Tên hiển thị của bạn:</label>
+                <input type="text" id="input-player-name" maxlength="16" placeholder="Nhập tên (VD: Nobita Báo Thủ, Chaien Ca Sĩ)..." 
+                    class="w-full px-4 py-3 rounded-2xl border-2 border-blue-300 focus:border-blue-600 focus:outline-none text-base sm:text-lg font-bold text-slate-800 bg-blue-50/50 transition">
             </div>
 
             <!-- Chọn nhân vật hoạt hình & kỹ năng -->
-            <div class="mb-6">
-                <label class="block text-slate-700 font-bold mb-2 text-sm uppercase tracking-wide">Chọn nhân vật & Kỹ năng riêng:</label>
-                <div id="character-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+            <div class="mb-5">
+                <div class="flex items-center justify-between mb-2">
+                    <label class="block text-slate-700 font-extrabold text-xs sm:text-sm uppercase tracking-wide">Chọn nhân vật & Bộ kỹ năng riêng:</label>
+                    <span class="text-[11px] font-bold text-purple-700 bg-purple-100 px-2.5 py-0.5 rounded-full">Mỗi nhân vật 1 Nội tại + 1 Tuyệt chiêu</span>
+                </div>
+                <div id="character-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 max-h-[340px] overflow-y-auto p-1">
                     <!-- Render bằng JS -->
                 </div>
             </div>
 
-            <button id="btn-to-lobby" class="btn-cartoon w-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-cartoon text-xl py-4 rounded-2xl border-b-4 border-emerald-800 tracking-wide">
+            <button id="btn-to-lobby" class="btn-cartoon w-full bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-cartoon text-xl py-3.5 rounded-2xl border-b-4 border-emerald-800 tracking-wide">
                 VÀO SẢNH CHỜ 🚀
             </button>
         </div>
     </div>
 
-    <!-- MÀN HÌNH 2: SẢNH CHỜ (TẠO PHÒNG / VÀO PHÒNG) -->
+    <!-- MÀN HÌNH 2: SẢNH CHỜ (TẠO PHÒNG / VÀO PHÒNG / CHƠI BOT / CHƠI CÙNG MÁY) -->
     <div id="screen-lobby" class="hidden flex-1 flex items-center justify-center p-4">
         <div class="bg-white/95 backdrop-blur-md rounded-3xl p-6 sm:p-8 max-w-2xl w-full shadow-2xl border-4 border-sky-400">
             <!-- Header người chơi -->
-            <div class="flex items-center justify-between bg-slate-100 p-3 rounded-2xl mb-6 border border-slate-200">
+            <div class="flex items-center justify-between bg-slate-100 p-3 rounded-2xl mb-5 border border-slate-200">
                 <div class="flex items-center gap-3">
                     <div id="lobby-avatar" class="w-12 h-12 rounded-full bg-white shadow flex items-center justify-center p-1"></div>
                     <div>
-                        <div class="text-xs text-slate-500 font-bold uppercase">Người chơi</div>
+                        <div class="text-xs text-slate-500 font-bold uppercase">Tỷ phú khởi nghiệp (200.000đ)</div>
                         <div id="lobby-player-name" class="text-lg font-extrabold text-slate-800">Player</div>
                     </div>
                 </div>
@@ -161,46 +177,69 @@
                 </button>
             </div>
 
-            <h2 class="text-2xl sm:text-3xl font-cartoon text-center text-slate-800 mb-6">SẢNH ĐẤU TRỰC TUYẾN</h2>
+            <h2 class="text-2xl sm:text-3xl font-cartoon text-center text-slate-800 mb-5">CHỌN CHẾ ĐỘ & SẢNH ĐẤU</h2>
 
             <!-- Khu vực chưa vào phòng -->
-            <div id="lobby-actions" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <!-- Tạo phòng mới -->
-                <div class="bg-gradient-to-br from-blue-50 to-indigo-100 p-5 rounded-2xl border-2 border-blue-300 flex flex-col justify-between">
-                    <div>
-                        <div class="w-12 h-12 bg-blue-600 text-white rounded-2xl flex items-center justify-center text-2xl mb-3 shadow">🏠</div>
-                        <h3 class="font-cartoon text-xl text-blue-900 mb-1">Tạo Phòng Mới</h3>
-                        <p class="text-xs text-blue-700 mb-4 font-semibold">Tạo phòng riêng và gửi ID phòng cho tối đa 3 người bạn cùng chơi.</p>
-                    </div>
-                    <button id="btn-create-room" class="btn-cartoon w-full bg-blue-600 hover:bg-blue-700 text-white font-cartoon py-3 rounded-xl border-b-4 border-blue-900">
-                        TẠO PHÒNG NGAY
+            <div id="lobby-actions" class="space-y-4">
+                <!-- Chế độ chơi nhanh tức thì -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <button id="btn-play-offline" class="btn-cartoon bg-gradient-to-r from-purple-600 to-indigo-700 text-white p-4 rounded-2xl border-b-4 border-indigo-950 text-left flex items-center gap-3">
+                        <span class="text-3xl">🤖</span>
+                        <div>
+                            <div class="font-cartoon text-lg leading-tight">Đấu Với 3 Bot Siêu Lầy</div>
+                            <div class="text-[11px] text-purple-200 font-semibold">Vào trận ngay • Bot biết dùng chiêu & mua đất!</div>
+                        </div>
+                    </button>
+
+                    <button id="btn-play-passplay" class="btn-cartoon bg-gradient-to-r from-emerald-500 to-teal-600 text-white p-4 rounded-2xl border-b-4 border-emerald-900 text-left flex items-center gap-3">
+                        <span class="text-3xl">👥</span>
+                        <div>
+                            <div class="font-cartoon text-lg leading-tight">2 Người Chơi Cùng Máy</div>
+                            <div class="text-[11px] text-emerald-100 font-semibold">Chơi chung 1 thiết bị • Bản đồ ngẫu nhiên!</div>
+                        </div>
                     </button>
                 </div>
 
-                <!-- Nhập ID phòng -->
-                <div class="bg-gradient-to-br from-amber-50 to-orange-100 p-5 rounded-2xl border-2 border-amber-300 flex flex-col justify-between">
-                    <div>
-                        <div class="w-12 h-12 bg-amber-500 text-white rounded-2xl flex items-center justify-center text-2xl mb-3 shadow">🔑</div>
-                        <h3 class="font-cartoon text-xl text-amber-900 mb-1">Vào Phòng Bạn Bè</h3>
-                        <p class="text-xs text-amber-800 mb-3 font-semibold">Nhập mã phòng 4 ký tự do chủ phòng cung cấp:</p>
-                        <input type="text" id="input-room-id" maxlength="6" placeholder="VD: A8B2" 
-                            class="w-full px-3 py-2.5 rounded-xl border-2 border-amber-400 focus:border-amber-600 focus:outline-none text-center font-cartoon text-xl uppercase tracking-widest mb-3 bg-white">
+                <!-- Chơi trực tuyến qua mã phòng -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-slate-200">
+                    <!-- Tạo phòng mới -->
+                    <div class="bg-gradient-to-br from-blue-50 to-indigo-100 p-4 rounded-2xl border-2 border-blue-300 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="w-9 h-9 bg-blue-600 text-white rounded-xl flex items-center justify-center text-lg shadow">🏠</span>
+                                <h3 class="font-cartoon text-lg text-blue-900">Tạo Phòng Online</h3>
+                            </div>
+                            <p class="text-xs text-blue-700 mb-3 font-semibold">Tạo phòng riêng với bản đồ ngẫu nhiên và gửi mã 4 ký tự cho bạn bè.</p>
+                        </div>
+                        <button id="btn-create-room" class="btn-cartoon w-full bg-blue-600 hover:bg-blue-700 text-white font-cartoon py-2.5 rounded-xl border-b-4 border-blue-900">
+                            TẠO PHÒNG MỚI
+                        </button>
                     </div>
-                    <button id="btn-join-room" class="btn-cartoon w-full bg-amber-500 hover:bg-amber-600 text-white font-cartoon py-3 rounded-xl border-b-4 border-amber-800">
-                        THAM GIA PHÒNG
-                    </button>
+
+                    <!-- Nhập ID phòng -->
+                    <div class="bg-gradient-to-br from-amber-50 to-orange-100 p-4 rounded-2xl border-2 border-amber-300 flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="w-9 h-9 bg-amber-500 text-white rounded-xl flex items-center justify-center text-lg shadow">🔑</span>
+                                <h3 class="font-cartoon text-lg text-amber-900">Vào Phòng Bạn Bè</h3>
+                            </div>
+                            <input type="text" id="input-room-id" maxlength="6" placeholder="Nhập mã ID (VD: A8B2)" 
+                                class="w-full px-3 py-2 rounded-xl border-2 border-amber-400 focus:border-amber-600 focus:outline-none text-center font-cartoon text-lg uppercase tracking-widest mb-2.5 bg-white">
+                        </div>
+                        <button id="btn-join-room" class="btn-cartoon w-full bg-amber-500 hover:bg-amber-600 text-white font-cartoon py-2.5 rounded-xl border-b-4 border-amber-800">
+                            THAM GIA PHÒNG
+                        </button>
+                    </div>
                 </div>
             </div>
 
-            <!-- Trạng thái kết nối máy chủ & Chế độ chơi nhanh -->
-            <div id="server-status-bar" class="mt-4 p-3 rounded-2xl bg-slate-100 border border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+            <!-- Trạng thái kết nối máy chủ -->
+            <div id="server-status-bar" class="mt-4 p-3 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-between gap-2 text-xs">
                 <div class="flex items-center gap-2 font-bold text-slate-600">
                     <span id="server-status-dot" class="w-2.5 h-2.5 rounded-full bg-amber-500 animate-ping"></span>
-                    <span id="server-status-text">Đang kết nối máy chủ trực tuyến...</span>
+                    <span id="server-status-text">Đang kiểm tra kết nối máy chủ trực tuyến...</span>
                 </div>
-                <button id="btn-play-offline" class="bg-slate-800 hover:bg-slate-900 text-white font-bold px-3 py-1.5 rounded-xl transition">
-                    🤖 Chơi Ngay (Đấu Với Bot / 2 Người Cùng Máy)
-                </button>
+                <span class="text-[11px] font-extrabold text-blue-600">200k Khởi Đầu</span>
             </div>
 
             <!-- Khu vực phòng chờ (Khi đã tạo hoặc vào phòng) -->
@@ -217,9 +256,9 @@
                     </div>
                     <div class="text-center sm:text-right">
                         <span class="inline-block bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-3 py-1 rounded-full text-xs font-bold">
-                            ● Đồng bộ trực tuyến
+                            ● Bản đồ ngẫu nhiên đã sẵn sàng
                         </span>
-                        <p class="text-xs text-indigo-200 mt-1">Tối đa 4 người chơi</p>
+                        <p class="text-xs text-indigo-200 mt-1">Vốn khởi đầu: 200.000đ / người</p>
                     </div>
                 </div>
 
@@ -247,31 +286,46 @@
     </div>
 
     <!-- MÀN HÌNH 3: BÀN CỜ TỶ PHÚ CHÍNH -->
-    <div id="screen-game" class="hidden flex-1 flex flex-col lg:flex-row items-center justify-center p-2 sm:p-4 gap-4 max-w-[1440px] mx-auto w-full">
+    <div id="screen-game" class="hidden flex-1 flex flex-col lg:flex-row items-center justify-center p-2 sm:p-4 gap-3 max-w-[1440px] mx-auto w-full">
         
-        <!-- CỘT TRÁI: THÔNG TIN NGƯỜI CHƠI & NHẬT KÝ -->
-        <div class="w-full lg:w-80 flex flex-col gap-3 order-2 lg:order-1">
-            <!-- Header phòng -->
-            <div class="bg-slate-900/90 text-white px-4 py-2.5 rounded-2xl flex items-center justify-between border border-slate-700 shadow-lg">
-                <div class="flex items-center gap-2">
-                    <span class="text-xs text-slate-400 font-bold">PHÒNG:</span>
-                    <span id="game-room-id" class="font-cartoon text-amber-400 text-lg tracking-wider">----</span>
+        <!-- CỘT TRÁI: THÔNG TIN NGƯỜI CHƠI, BIỂU CẢM BỰA & NHẬT KÝ -->
+        <div class="w-full lg:w-80 flex flex-col gap-2.5 order-2 lg:order-1">
+            <!-- Header phòng & chủ đề bản đồ -->
+            <div class="bg-slate-900/90 text-white px-3.5 py-2 rounded-2xl flex items-center justify-between border border-slate-700 shadow-lg">
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2">
+                        <span class="text-[11px] text-slate-400 font-bold">PHÒNG:</span>
+                        <span id="game-room-id" class="font-cartoon text-amber-400 text-base tracking-wider">----</span>
+                    </div>
+                    <div id="map-theme-badge" class="text-[10px] text-sky-300 font-bold truncate">🗺️ Map Ngẫu Nhiên</div>
                 </div>
-                <button id="btn-quit-game" class="text-xs bg-rose-600 hover:bg-rose-700 px-3 py-1 rounded-lg font-bold transition">
+                <button id="btn-quit-game" class="text-xs bg-rose-600 hover:bg-rose-700 px-3 py-1.5 rounded-xl font-bold transition shrink-0">
                     Thoát
                 </button>
             </div>
 
-            <!-- Bảng tài sản 4 người chơi -->
+            <!-- Bảng tài sản người chơi -->
             <div id="game-players-panel" class="grid grid-cols-2 lg:grid-cols-1 gap-2">
                 <!-- Render thẻ từng người chơi -->
             </div>
 
+            <!-- Thanh thả biểu cảm bựa vui nhộn -->
+            <div class="bg-slate-900/90 p-2 rounded-2xl border border-slate-700 flex items-center justify-between gap-1 shadow-lg">
+                <span class="text-[10px] font-bold text-slate-400 uppercase pl-1">Khịa nhanh:</span>
+                <div class="flex items-center gap-1">
+                    <button onclick="sendFunnyReaction('🤣 Cười ẻ!')" class="hover:scale-125 transition text-base sm:text-lg px-1" title="Cười ẻ">🤣</button>
+                    <button onclick="sendFunnyReaction('💸 Hết cứu!')" class="hover:scale-125 transition text-base sm:text-lg px-1" title="Hết cứu">💸</button>
+                    <button onclick="sendFunnyReaction('🎤 Hát cho nghe!')" class="hover:scale-125 transition text-base sm:text-lg px-1" title="Hát tra tấn">🎤</button>
+                    <button onclick="sendFunnyReaction('🤡 Hề chúa!')" class="hover:scale-125 transition text-base sm:text-lg px-1" title="Hề chúa">🤡</button>
+                    <button onclick="sendFunnyReaction('😭 Xin tha!')" class="hover:scale-125 transition text-base sm:text-lg px-1" title="Xin tha">😭</button>
+                </div>
+            </div>
+
             <!-- Nhật ký trận đấu -->
-            <div class="bg-slate-900/90 text-slate-200 p-3 rounded-2xl border border-slate-700 h-36 lg:h-52 flex flex-col shadow-lg">
-                <div class="text-xs font-bold text-amber-400 uppercase mb-1.5 flex items-center justify-between">
-                    <span>📜 Diễn biến ván đấu</span>
-                    <span class="text-[10px] text-slate-400">Thời gian thực</span>
+            <div class="bg-slate-900/90 text-slate-200 p-3 rounded-2xl border border-slate-700 h-32 lg:h-48 flex flex-col shadow-lg">
+                <div class="text-xs font-bold text-amber-400 uppercase mb-1 flex items-center justify-between">
+                    <span>📜 Diễn biến siêu bựa</span>
+                    <span class="text-[10px] text-slate-400">Bấm ô bất kỳ để xem</span>
                 </div>
                 <div id="game-logs" class="flex-1 overflow-y-auto space-y-1.5 text-xs pr-1">
                     <!-- Log tự động cuộn -->
@@ -282,56 +336,58 @@
         <!-- CỘT GIỮA: BÀN CỜ LỚN 7x7 (24 Ô) -->
         <div class="w-full flex-1 flex items-center justify-center order-1 lg:order-2">
             <div id="monopoly-board" class="board-grid">
-                <!-- 24 ô cờ xung quanh sẽ được JS render chính xác vị trí grid -->
-                
                 <!-- KHU VỰC TRUNG TÂM BÀN CỜ (5x5 ở giữa: col 2..6, row 2..6) -->
                 <div style="grid-column: 2 / 7; grid-row: 2 / 7;" 
-                     class="bg-gradient-to-br from-sky-100 via-blue-50 to-indigo-100 rounded-xl sm:rounded-2xl p-1.5 sm:p-5 flex flex-col items-center justify-between border-2 border-blue-300 shadow-inner relative overflow-y-auto">
+                     class="bg-gradient-to-br from-sky-100 via-blue-50 to-indigo-100 rounded-xl sm:rounded-2xl p-1.5 sm:p-4 flex flex-col items-center justify-between border-2 border-blue-300 shadow-inner relative overflow-hidden">
                     
-                    <!-- Trang trí nền trung tâm -->
+                    <!-- Vùng hiển thị biểu cảm bay -->
+                    <div id="floating-reactions" class="absolute inset-0 pointer-events-none z-30 flex items-center justify-center"></div>
+
+                    <!-- Tiêu đề & Lượt chơi -->
                     <div class="text-center z-10 w-full">
-                        <h2 class="hidden sm:block font-cartoon text-lg sm:text-2xl md:text-3xl text-blue-800 tracking-wide drop-shadow-sm">
+                        <h2 class="hidden sm:block font-cartoon text-lg sm:text-2xl text-blue-800 tracking-wide drop-shadow-sm">
                             CỜ TỶ PHÚ TIẾN HÓA
                         </h2>
-                        <div id="turn-indicator" class="mt-0.5 sm:mt-1 inline-flex items-center gap-1 sm:gap-2 bg-white px-2 sm:px-3 py-0.5 sm:py-1 rounded-full shadow border border-blue-200 text-[10px] sm:text-sm font-extrabold text-slate-700 max-w-full truncate">
+                        <div id="turn-indicator" class="mt-0.5 inline-flex items-center gap-1 sm:gap-2 bg-white px-2 sm:px-3 py-0.5 sm:py-1 rounded-full shadow border border-blue-200 text-[10px] sm:text-sm font-extrabold text-slate-700 max-w-full truncate">
                             <span>Đang tải lượt...</span>
                         </div>
                     </div>
 
                     <!-- Khu vực Xúc Xắc & Sự Kiện Trung Tâm -->
                     <div class="flex flex-col items-center justify-center my-auto z-10 w-full py-0.5">
-                        <div class="flex items-center gap-2 sm:gap-6 mb-1 sm:mb-3">
-                            <div id="dice-1" class="w-9 h-9 sm:w-20 sm:h-20 bg-white rounded-lg sm:rounded-2xl shadow-lg border-2 sm:border-4 border-amber-400 flex items-center justify-center text-lg sm:text-5xl font-cartoon text-slate-800">
+                        <div class="flex items-center gap-2 sm:gap-5 mb-1 sm:mb-2.5">
+                            <div id="dice-1" class="w-9 h-9 sm:w-16 sm:h-16 md:w-20 md:h-20 bg-white rounded-lg sm:rounded-2xl shadow-lg border-2 sm:border-4 border-amber-400 flex items-center justify-center text-lg sm:text-4xl md:text-5xl font-cartoon text-slate-800">
                                 🎲
                             </div>
-                            <div id="dice-2" class="w-9 h-9 sm:w-20 sm:h-20 bg-white rounded-lg sm:rounded-2xl shadow-lg border-2 sm:border-4 border-amber-400 flex items-center justify-center text-lg sm:text-5xl font-cartoon text-slate-800">
+                            <div id="dice-2" class="w-9 h-9 sm:w-16 sm:h-16 md:w-20 md:h-20 bg-white rounded-lg sm:rounded-2xl shadow-lg border-2 sm:border-4 border-amber-400 flex items-center justify-center text-lg sm:text-4xl md:text-5xl font-cartoon text-slate-800">
                                 🎲
                             </div>
                         </div>
 
                         <!-- Bảng thông báo sự kiện ô vừa bước vào -->
-                        <div id="center-event-box" class="bg-white/90 backdrop-blur px-1.5 sm:px-3 py-1 sm:py-2 rounded-lg sm:rounded-xl border border-slate-300 text-center w-full max-w-[190px] sm:max-w-sm shadow-sm min-h-[28px] sm:min-h-[48px] flex items-center justify-center">
-                        <p id="center-event-text" class="text-[9px] sm:text-sm font-bold text-slate-700 leading-tight line-clamp-2">
-                            Chào mừng các tỷ phú! Khởi đầu 200.000 VNĐ & kỹ năng riêng.
-                        </p>
+                        <div id="center-event-box" class="bg-white/95 backdrop-blur px-2 sm:px-3 py-1 sm:py-2 rounded-lg sm:rounded-xl border border-slate-300 text-center w-full max-w-[200px] sm:max-w-sm shadow-sm min-h-[28px] sm:min-h-[46px] flex items-center justify-center">
+                            <p id="center-event-text" class="text-[9px] sm:text-xs md:text-sm font-bold text-slate-700 leading-tight line-clamp-2">
+                                Khởi đầu 200.000đ! Hãy tung xúc xắc và dùng kỹ năng nhân vật để thống trị!
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Nút điều khiển chính (Dùng kỹ năng / Tung xúc xắc / Kết thúc lượt) -->
+                    <div class="w-full max-w-[200px] sm:max-w-xs z-10 flex flex-col gap-1 sm:gap-1.5 shrink-0">
+                        <button id="btn-use-skill" class="hidden btn-cartoon w-full bg-gradient-to-r from-fuchsia-600 to-purple-700 text-white font-cartoon text-[10px] sm:text-xs md:text-sm py-1 sm:py-2 px-2 rounded-lg sm:rounded-xl border-b-2 sm:border-b-4 border-purple-950 shadow leading-tight truncate">
+                            ⚡ DÙNG KỸ NĂNG
+                        </button>
+                        <button id="btn-roll-dice" class="btn-cartoon w-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-500 text-white font-cartoon text-[11px] sm:text-lg md:text-xl py-1.5 sm:py-3 px-2 rounded-lg sm:rounded-2xl border-b-2 sm:border-b-4 border-red-800 shadow-lg leading-tight truncate">
+                            🎲 TUNG XÚC XẮC
+                        </button>
+                        <button id="btn-end-turn" class="hidden btn-cartoon w-full bg-slate-700 hover:bg-slate-800 text-white font-cartoon text-[10px] sm:text-sm md:text-base py-1.5 sm:py-2 px-2 rounded-lg sm:rounded-xl border-b-2 sm:border-b-4 border-slate-950 leading-tight truncate">
+                            ⏭️ KẾT THÚC LƯỢT
+                        </button>
                     </div>
                 </div>
-
-                <!-- Nút điều khiển chính (Ném xúc xắc / Dùng kỹ năng / Kết thúc lượt) -->
-                <div class="w-full max-w-[190px] sm:max-w-xs z-10 flex flex-col gap-1 sm:gap-2 shrink-0">
-                    <button id="btn-use-skill" class="hidden btn-cartoon w-full bg-gradient-to-r from-fuchsia-600 to-purple-700 text-white font-cartoon text-[10px] sm:text-sm py-1 sm:py-2 px-1.5 rounded-lg sm:rounded-xl border-b-2 sm:border-b-4 border-purple-950 shadow leading-tight truncate">
-                        ⚡ DÙNG KỸ NĂNG
-                    </button>
-                    <button id="btn-roll-dice" class="btn-cartoon w-full bg-gradient-to-r from-amber-400 via-orange-500 to-red-500 text-white font-cartoon text-[10px] sm:text-xl py-1.5 sm:py-3.5 px-1.5 rounded-lg sm:rounded-2xl border-b-2 sm:border-b-4 border-red-800 shadow-lg leading-tight truncate">
-                        🎲 TUNG XÚC XẮC
-                    </button>
-                    <button id="btn-end-turn" class="hidden btn-cartoon w-full bg-slate-700 hover:bg-slate-800 text-white font-cartoon text-[10px] sm:text-base py-1.5 sm:py-2 px-1.5 rounded-lg sm:rounded-xl border-b-2 sm:border-b-4 border-slate-950 leading-tight truncate">
-                        ⏭️ KẾT THÚC LƯỢT
-                    </button>
-                </div>
+                <!-- 24 ô cờ xung quanh sẽ được JS render chính xác vị trí grid -->
             </div>
         </div>
-    </div>
     </div>
 
     <!-- MODAL TƯƠNG TÁC MUA ĐẤT / NÂNG CẤP / SỰ KIỆN / XEM CHI TIẾT Ô -->
@@ -364,26 +420,108 @@
             <p id="winner-name" class="font-cartoon text-2xl text-blue-900 mb-1">Tên Người Thắng</p>
             <p id="winner-money" class="font-extrabold text-slate-800 mb-6">Tổng tài sản: 0 VNĐ</p>
             <button onclick="location.reload()" class="btn-cartoon w-full bg-blue-600 text-white font-cartoon text-xl py-3.5 rounded-2xl border-b-4 border-blue-900">
-                CHƠI VÁN MỚI
+                CHƠI VÁN MỚI (MAP MỚI)
             </button>
         </div>
     </div>
 
-    <!-- FIREBASE MODULE & GAME ENGINE -->
+    <!-- GAME ENGINE & FIREBASE MODULE -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, getDoc, updateDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
         // ==========================================
-        // 3. DỮ LIỆU NHÂN VẬT HOẠT HÌNH & KỸ NĂNG RIÊNG
+        // 1. ÂM THANH HOẠT HÌNH BẰNG TONE.JS (KHÔNG URL NGOÀI)
+        // ==========================================
+        let synth = null;
+        let audioReady = false;
+
+        async function initAudio() {
+            if (audioReady) return;
+            try {
+                await Tone.start();
+                synth = new Tone.PolySynth(Tone.Synth).toDestination();
+                synth.volume.value = -8;
+                audioReady = true;
+            } catch (e) {
+                console.warn("Audio init skipped:", e);
+            }
+        }
+
+        function playSound(type) {
+            try {
+                if (!audioReady) initAudio();
+                if (!synth) return;
+                const now = Tone.now();
+                if (type === 'dice') {
+                    synth.triggerAttackRelease(["C5", "E5", "G5"], "16n", now);
+                } else if (type === 'buy') {
+                    synth.triggerAttackRelease(["E5", "G5", "C6"], "8n", now);
+                } else if (type === 'bonus') {
+                    synth.triggerAttackRelease(["C5", "E5", "G5", "B5"], "8n", now);
+                } else if (type === 'penalty') {
+                    synth.triggerAttackRelease(["F4", "E4", "Eb4", "D4"], "8n", now);
+                } else if (type === 'skill') {
+                    synth.triggerAttackRelease(["G4", "B4", "D5", "G5"], "16n", now);
+                } else if (type === 'laugh') {
+                    synth.triggerAttackRelease(["A5", "F5", "A5", "C6"], "32n", now);
+                }
+            } catch (e) {
+                // Bỏ qua lỗi âm thanh nếu trình duyệt chặn autoplay
+            }
+        }
+
+        // ==========================================
+        // 2. KẾT NỐI FIREBASE (CÓ FALLBACK AN TOÀN)
+        // ==========================================
+        let db = null;
+        let currentUser = null;
+        let unsubscribeRoom = null;
+        let isOfflineMode = false;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'cartoon-monopoly-evolution';
+
+        async function initFirebase() {
+            const dot = document.getElementById('server-status-dot');
+            const text = document.getElementById('server-status-text');
+            try {
+                if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+                    throw new Error("No Firebase config");
+                }
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                const auth = getAuth(app);
+                db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    const cred = await signInWithCustomToken(auth, __initial_auth_token);
+                    currentUser = cred.user;
+                } else {
+                    const cred = await signInAnonymously(auth);
+                    currentUser = cred.user;
+                }
+
+                dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500";
+                text.innerText = "Máy chủ Online sẵn sàng! Có thể tạo phòng chơi cùng bạn bè.";
+            } catch (e) {
+                db = null;
+                currentUser = null;
+                dot.className = "w-2.5 h-2.5 rounded-full bg-blue-500";
+                text.innerText = "Chế độ Chơi Nhanh (Bot / 2 Người Cùng Máy) đã sẵn sàng!";
+            }
+        }
+
+        // ==========================================
+        // 3. DỮ LIỆU 8 NHÂN VẬT HOẠT HÌNH (NỘI TẠI + KỸ NĂNG CHỦ ĐỘNG)
         // ==========================================
         const CHARACTERS = [
             {
                 id: 'doraemon',
                 name: 'Mèo Máy Ú',
+                passiveDesc: 'Nội tại: Qua Xuất Phát nhận thêm +15k tiền bảo bối.',
                 skillName: 'Túi Thần Kỳ',
-                skillDesc: 'Nhận ngay +45.000đ tiền bảo bối (1 lần/ván).',
+                cooldown: 4,
+                skillDesc: 'Mở túi thần kỳ nhận ngay +40.000đ hoặc nhảy tới ô thưởng gần nhất!',
                 color: '#0284c7',
                 bg: 'bg-sky-100 border-sky-500',
                 svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
@@ -395,10 +533,6 @@
                     <circle cx="57" cy="35" r="3" fill="#1e293b"/>
                     <circle cx="50" cy="45" r="6" fill="#ef4444" stroke="#991b1b" stroke-width="2"/>
                     <path d="M 30 62 Q 50 82 70 62" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
-                    <line x1="22" y1="48" x2="38" y2="51" stroke="#1e293b" stroke-width="2"/>
-                    <line x1="20" y1="56" x2="37" y2="56" stroke="#1e293b" stroke-width="2"/>
-                    <line x1="78" y1="48" x2="62" y2="51" stroke="#1e293b" stroke-width="2"/>
-                    <line x1="80" y1="56" x2="63" y2="56" stroke="#1e293b" stroke-width="2"/>
                     <rect x="28" y="84" width="44" height="8" rx="4" fill="#ef4444"/>
                     <circle cx="50" cy="88" r="5" fill="#facc15" stroke="#ca8a04" stroke-width="1.5"/>
                 </svg>`
@@ -406,8 +540,10 @@
             {
                 id: 'chaien',
                 name: 'Chaien Ca Sĩ',
-                skillName: 'Hát Trấn Áp',
-                skillDesc: 'Cưỡng ép thu 25.000đ "tiền vé xem hát" từ mỗi người chơi khác (1 lần/ván).',
+                passiveDesc: 'Nội tại: Tiền thuê đất của Chaien tăng +15% vì khách sợ nghe hát.',
+                skillName: 'Liveshow Tra Tấn',
+                cooldown: 5,
+                skillDesc: 'Cưỡng ép thu 20.000đ "tiền vé nghe hát" từ TẤT CẢ đối thủ!',
                 color: '#ea580c',
                 bg: 'bg-orange-100 border-orange-500',
                 svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
@@ -425,8 +561,10 @@
             {
                 id: 'nobita',
                 name: 'Nobita Kính Cận',
-                skillName: 'Ngủ Gật Né Phạt',
-                skillDesc: 'Giảm 50% mọi khoản thuế & hình phạt khi dừng ô xấu (1 lần/ván).',
+                passiveDesc: 'Nội tại: Giảm 25% mọi khoản phạt khi đạp trúng ô Thuế / Phạt.',
+                skillName: 'Ngủ Gật Né Nợ',
+                cooldown: 4,
+                skillDesc: 'Bật khiên ngủ gật: Miễn nhiễm 100% tiền thuê nhà hoặc phạt ở lần dính chưởng tới!',
                 color: '#eab308',
                 bg: 'bg-yellow-100 border-yellow-500',
                 svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
@@ -443,8 +581,10 @@
             {
                 id: 'shizuka',
                 name: 'Xuka Dễ Thương',
+                passiveDesc: 'Nội tại: Dừng ô Công Viên / Bắt Đầu nhận thêm +15k tiền vui vẻ.',
                 skillName: 'Tắm Thơm Tho',
-                skillDesc: 'Hồi phục +35.000đ tiền thư giãn và xóa trạng thái xui xẻo (1 lần/ván).',
+                cooldown: 4,
+                skillDesc: 'Hồi ngay +35.000đ tiền thư giãn và tự động thoát Tù ngay lập tức!',
                 color: '#ec4899',
                 bg: 'bg-pink-100 border-pink-500',
                 svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
@@ -462,8 +602,10 @@
             {
                 id: 'suneo',
                 name: 'Xeko Mỏ Nhọn',
+                passiveDesc: 'Nội tại: Luôn được giảm 15% giá khi mua đất mới nhờ tài nịnh hót.',
                 skillName: 'Khoe Của Đại Gia',
-                skillDesc: 'Nhận ngay +40.000đ tiền "khoe khoang" & giảm giá mua đất 20% (1 lần/ván).',
+                cooldown: 4,
+                skillDesc: 'Nhận ngay +35.000đ tiền bố cho & giảm thêm 25% giá mua đất trong lượt này!',
                 color: '#10b981',
                 bg: 'bg-emerald-100 border-emerald-500',
                 svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
@@ -477,8 +619,10 @@
             {
                 id: 'dorami',
                 name: 'Dorami Vàng',
-                skillName: 'Bánh Mì Chuyển Giao',
-                skillDesc: 'Tiến hóa miễn phí +1 cấp cho 1 khu đất đang sở hữu (1 lần/ván).',
+                passiveDesc: 'Nội tại: Chi phí nâng cấp nhà cửa của Dorami luôn rẻ hơn 20%.',
+                skillName: 'Bánh Mì Tiến Hóa',
+                cooldown: 5,
+                skillDesc: 'Nâng cấp miễn phí +1 cấp cho 1 khu đất sở hữu (hoặc nhận +40k nếu chưa có đất)!',
                 color: '#f59e0b',
                 bg: 'bg-amber-100 border-amber-500',
                 svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
@@ -492,11 +636,49 @@
                     <circle cx="50" cy="48" r="5" fill="#f472b6"/>
                     <path d="M 34 65 Q 50 80 66 65" fill="none" stroke="#1e293b" stroke-width="3" stroke-linecap="round"/>
                 </svg>`
+            },
+            {
+                id: 'luffy',
+                name: 'Luffy Ăn Quịt',
+                passiveDesc: 'Nội tại: Tung xúc xắc đôi được thưởng ngay +20.000đ tiền ăn mừng.',
+                skillName: 'Cướp Thịt Đại Gia',
+                cooldown: 4,
+                skillDesc: 'Vươn tay cao su cuỗm ngay 25.000đ từ người chơi giàu nhất bàn cờ!',
+                color: '#dc2626',
+                bg: 'bg-red-100 border-red-500',
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
+                    <ellipse cx="50" cy="32" rx="44" ry="14" fill="#facc15" stroke="#ca8a04" stroke-width="3"/>
+                    <circle cx="50" cy="55" r="34" fill="#fed7aa" stroke="#9a3412" stroke-width="3.5"/>
+                    <rect x="20" y="25" width="60" height="7" rx="3" fill="#dc2626"/>
+                    <circle cx="38" cy="48" r="4" fill="#1e293b"/>
+                    <circle cx="62" cy="48" r="4" fill="#1e293b"/>
+                    <path d="M 30 62 Q 50 84 70 62 Z" fill="#ffffff" stroke="#1e293b" stroke-width="2.5"/>
+                </svg>`
+            },
+            {
+                id: 'teacher',
+                name: 'Thầy Chủ Nhiệm',
+                passiveDesc: 'Nội tại: Kẻ nào đi ngang đứng chung ô với Thầy bị thu 10k tiền quỹ lớp!',
+                skillName: 'Gọi Phụ Huynh',
+                cooldown: 5,
+                skillDesc: 'Tống cổ người chơi giàu nhất vào Nhà Tù 1 lượt & phạt 15.000đ!',
+                color: '#4f46e5',
+                bg: 'bg-indigo-100 border-indigo-500',
+                svg: `<svg viewBox="0 0 100 100" class="w-full h-full">
+                    <circle cx="50" cy="52" r="41" fill="#fde68a" stroke="#312e81" stroke-width="4"/>
+                    <path d="M 15 38 Q 50 14 85 38" fill="#475569"/>
+                    <rect x="24" y="42" width="22" height="14" rx="4" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>
+                    <rect x="54" y="42" width="22" height="14" rx="4" fill="#ffffff" stroke="#1e293b" stroke-width="3"/>
+                    <line x1="46" y1="49" x2="54" y2="49" stroke="#1e293b" stroke-width="3"/>
+                    <circle cx="35" cy="49" r="3" fill="#1e293b"/>
+                    <circle cx="65" cy="49" r="3" fill="#1e293b"/>
+                    <path d="M 36 73 Q 50 65 64 73" fill="none" stroke="#991b1b" stroke-width="3.5" stroke-linecap="round"/>
+                </svg>`
             }
         ];
 
         // ==========================================
-        // 4. KHO KHU VỰC NGẪU NHIÊN MỖI VÁN & SỰ KIỆN BỰA BỰA
+        // 4. HỆ THỐNG BẢN ĐỒ NGẪU NHIÊN ĐA DẠNG MỖI VÁN
         // ==========================================
         const GRID_COORDS = [
             { id: 0, row: 7, col: 7 }, { id: 1, row: 7, col: 6 }, { id: 2, row: 7, col: 5 },
@@ -509,39 +691,65 @@
             { id: 21, row: 4, col: 7 }, { id: 22, row: 5, col: 7 }, { id: 23, row: 6, col: 7 }
         ];
 
-        // Kho 28 khu đất đa dạng (chọn ngẫu nhiên 12 khu mỗi ván)
-        const LAND_POOL = [
-            { name: 'Quán Trà Đá Vỉa Hè', price: 25000, rent: 12000, color: 'bg-amber-700' },
-            { name: 'Xóm Trọ Sinh Viên', price: 30000, rent: 15000, color: 'bg-amber-700' },
-            { name: 'Chợ Đêm Bựa Nhân', price: 35000, rent: 18000, color: 'bg-amber-700' },
-            { name: 'Tiệm Bánh Mì Chảo', price: 40000, rent: 20000, color: 'bg-amber-700' },
-            { name: 'Đà Lạt Săn Mây', price: 45000, rent: 22000, color: 'bg-sky-500' },
-            { name: 'Phố Cổ Hội An', price: 50000, rent: 25000, color: 'bg-sky-500' },
-            { name: 'Cầu Rồng Phun Lửa', price: 55000, rent: 28000, color: 'bg-sky-500' },
-            { name: 'Vịnh Hạ Long', price: 60000, rent: 30000, color: 'bg-pink-500' },
-            { name: 'Đảo Ngọc Phú Quốc', price: 65000, rent: 33000, color: 'bg-pink-500' },
-            { name: 'Hồ Hoàn Kiếm', price: 70000, rent: 35000, color: 'bg-pink-500' },
-            { name: 'Khu Phố Anime', price: 75000, rent: 38000, color: 'bg-indigo-500' },
-            { name: 'Thủ Đô Tokyo', price: 80000, rent: 42000, color: 'bg-amber-500' },
-            { name: 'Landmark 81', price: 90000, rent: 48000, color: 'bg-amber-500' },
-            { name: 'Đảo Tỷ Phú Bựa', price: 100000, rent: 55000, color: 'bg-rose-600' },
-            { name: 'Vương Quốc Doraemon', price: 85000, rent: 45000, color: 'bg-sky-600' },
-            { name: 'Sân Khấu Chaien', price: 70000, rent: 36000, color: 'bg-orange-600' }
+        const MAP_THEMES = [
+            "🌌 Vũ Trụ Anime Hỗn Loạn",
+            "🍋 Phố Cổ Trà Chanh Chém Gió",
+            "🏝️ Đảo Tỷ Phú Lầy Lội",
+            "🏫 Học Viện Báo Thủ Siêu Cấp",
+            "🍜 Thiên Đường Ẩm Thực Vỉa Hè"
         ];
 
-        // Kho ô đặc biệt/hài hước/kinh doanh/tiến hóa xoay vòng ngẫu nhiên
+        // Kho 30 khu đất đa dạng được cân bằng cho vốn 200.000đ
+        const LAND_POOL = [
+            { name: 'Quán Trà Đá Vỉa Hè', price: 20000, rent: 10000, color: 'bg-amber-700', vibe: 'Nơi hóng biến số 1 xóm trọ!' },
+            { name: 'Tiệm Nét Cỏ 5k/Giờ', price: 22000, rent: 11000, color: 'bg-amber-700', vibe: 'Combo mì tôm trứng + Sting dâu!' },
+            { name: 'Xóm Trọ Sinh Viên', price: 25000, rent: 13000, color: 'bg-amber-700', vibe: 'Cuối tháng ăn mì gói qua ngày.' },
+            { name: 'Chợ Đêm Bựa Nhân', price: 28000, rent: 14000, color: 'bg-amber-700', vibe: 'Bán đủ thứ trên trời dưới biển.' },
+            { name: 'Tiệm Bánh Mì Chảo', price: 30000, rent: 15000, color: 'bg-emerald-600', vibe: 'Thơm nức mũi cả con phố!' },
+            { name: 'Quán Bún Đậu Mắm Tôm', price: 32000, rent: 16000, color: 'bg-emerald-600', vibe: 'Ăn xong nhớ nhai kẹo cao su!' },
+            { name: 'Trà Chanh Nhà Thờ', price: 35000, rent: 18000, color: 'bg-emerald-600', vibe: 'Ngồi ghế nhựa bàn chuyện thế giới.' },
+            { name: 'Hẻm Mèo Béo Ú', price: 38000, rent: 19000, color: 'bg-sky-500', vibe: 'Toàn mèo mập nằm phơi nắng.' },
+            { name: 'Đà Lạt Săn Mây', price: 40000, rent: 20000, color: 'bg-sky-500', vibe: 'Sáng mặc áo phao, trưa mặc áo cộc.' },
+            { name: 'Phố Cổ Hội An', price: 42000, rent: 22000, color: 'bg-sky-500', vibe: 'Đèn lồng lung linh check-in mỏi tay.' },
+            { name: 'Cầu Rồng Phun Lửa', price: 45000, rent: 23000, color: 'bg-sky-500', vibe: 'Cuối tuần phun lửa & phun nước!' },
+            { name: 'Phố Đi Bộ Bùi Viện', price: 48000, rent: 25000, color: 'bg-pink-500', vibe: 'Nhạc xập xình xuyên màn đêm.' },
+            { name: 'Vịnh Hạ Long', price: 50000, rent: 26000, color: 'bg-pink-500', vibe: 'Kỳ quan thiên nhiên siêu đỉnh.' },
+            { name: 'Đảo Ngọc Phú Quốc', price: 52000, rent: 27000, color: 'bg-pink-500', vibe: 'Biển xanh cát trắng nắng vàng.' },
+            { name: 'Hồ Hoàn Kiếm', price: 55000, rent: 28000, color: 'bg-indigo-500', vibe: 'Trái tim của thủ đô ngàn năm.' },
+            { name: 'Sân Khấu Chaien', price: 58000, rent: 30000, color: 'bg-orange-600', vibe: 'Ai bước vào cũng phải mua vé nghe hát!' },
+            { name: 'Khu Phố Anime', price: 60000, rent: 32000, color: 'bg-indigo-500', vibe: 'Thiên đường mô hình & truyện tranh.' },
+            { name: 'Lâu Đài Của Xeko', price: 62000, rent: 33000, color: 'bg-teal-600', vibe: 'Toàn đồ chơi điều khiển từ xa xịn xò.' },
+            { name: 'Thủ Đô Tokyo', price: 65000, rent: 35000, color: 'bg-amber-500', vibe: 'Ánh đèn neon rực rỡ cả bầu trời.' },
+            { name: 'Landmark 81', price: 68000, rent: 36000, color: 'bg-amber-500', vibe: 'Đứng trên đỉnh ngắm toàn thành phố.' },
+            { name: 'Vương Quốc Doraemon', price: 70000, rent: 38000, color: 'bg-sky-600', vibe: 'Ngập tràn bánh rán Dorayaki!' },
+            { name: 'Đảo Tỷ Phú Siêu Bựa', price: 75000, rent: 42000, color: 'bg-rose-600', vibe: 'Khu đất đắt giá nhất hành tinh!' }
+        ];
+
+        // Kho 10 loại ô chức năng đặc biệt/hài hước để random cực đa dạng mỗi ván
         const SPECIAL_POOL = [
-            { type: 'chance', name: 'THẺ BỰA VCL', sub: 'Bốc sự kiện', color: 'bg-purple-600', icon: '🤪' },
-            { type: 'business', name: 'TRẠM KINH DOANH', sub: 'Tăng thuê +0.5x', color: 'bg-cyan-600', icon: '📈' },
+            { type: 'chance', name: 'THẺ BỰA VCL', sub: 'Bốc thẻ lầy', color: 'bg-purple-600', icon: '🤪' },
+            { type: 'business', name: 'TRẠM ĐẦU TƯ', sub: 'Thuê +0.5x', color: 'bg-cyan-600', icon: '📈' },
             { type: 'evolve', name: 'CỔNG TIẾN HÓA', sub: 'Lên cấp Free', color: 'bg-fuchsia-600', icon: '🧬' },
             { type: 'penalty', name: 'PHẠT VÔ DUYÊN', sub: 'Trừ tiền bựa', color: 'bg-rose-600', icon: '🤡' },
-            { type: 'park', name: 'CÔNG VIÊN BẢO BỐI', sub: 'Thưởng +25k', color: 'bg-teal-500', icon: '🎡' },
-            { type: 'tax', name: 'THUẾ MẶT NGẦU', sub: 'Nộp 15k', color: 'bg-amber-600', icon: '😎' }
+            { type: 'park', name: 'CÔNG VIÊN VUI', sub: 'Thưởng +30k', color: 'bg-teal-500', icon: '🎡' },
+            { type: 'tax', name: 'THUẾ MẶT NGẦU', sub: 'Nộp 15k', color: 'bg-amber-600', icon: '😎' },
+            { type: 'gamble', name: 'SÒNG ĐỎ ĐEN', sub: '50/50 +45k', color: 'bg-violet-700', icon: '🎰' },
+            { type: 'teleport', name: 'CỔNG KHÔNG GIAN', sub: 'Bay ngẫu nhiên', color: 'bg-indigo-600', icon: '🌀' },
+            { type: 'swap', name: 'HOÁN ĐỔI VỊ TRÍ', sub: 'Đổi chỗ bạn', color: 'bg-pink-600', icon: '🔀' },
+            { type: 'heal', name: 'TRÀ ĐÁ HỒI CHIÊU', sub: '+20k & Giảm CD', color: 'bg-lime-600', icon: '🍵' }
         ];
 
-        // Hàm sinh bàn cờ 24 ô ngẫu nhiên cho mỗi ván mới
+        // Sinh bàn cờ 24 ô hoàn toàn ngẫu nhiên mỗi ván mới
         function generateRandomBoard() {
-            const shuffledLands = [...LAND_POOL].sort(() => Math.random() - 0.5).slice(0, 12);
+            // Chọn ngẫu nhiên 13 hoặc 14 khu đất từ kho 22 khu đất
+            const landCount = Math.random() < 0.5 ? 13 : 14;
+            const shuffledLands = [...LAND_POOL].sort(() => Math.random() - 0.5).slice(0, landCount);
+
+            // Các vị trí không phải 4 góc (0, 6, 12, 18) -> có 20 ô
+            const nonCornerIds = GRID_COORDS.map(c => c.id).filter(id => ![0, 6, 12, 18].includes(id));
+            const shuffledSlots = [...nonCornerIds].sort(() => Math.random() - 0.5);
+            const landSlotSet = new Set(shuffledSlots.slice(0, landCount));
+
             let landIdx = 0;
             const tiles = [];
 
@@ -549,12 +757,12 @@
                 if (coord.id === 0) {
                     tiles.push({ ...coord, type: 'start', name: 'XUẤT PHÁT', sub: '+40k/vòng', color: 'bg-emerald-500', icon: '🏁' });
                 } else if (coord.id === 6) {
-                    tiles.push({ ...coord, type: 'jail', name: 'NHÀ TÙ BỰA', sub: 'Mất 1 lượt', color: 'bg-slate-700', icon: '⛓️' });
+                    tiles.push({ ...coord, type: 'jail', name: 'NHÀ TÙ BỰA', sub: 'Thăm tù / Giam', color: 'bg-slate-700', icon: '⛓️' });
                 } else if (coord.id === 12) {
                     tiles.push({ ...coord, type: 'park', name: 'QUÁN BÁNH RÁN', sub: 'Thưởng +30k', color: 'bg-teal-500', icon: '🥞' });
                 } else if (coord.id === 18) {
                     tiles.push({ ...coord, type: 'gotojail', name: 'BỊ BẮT TÙ', sub: 'Vào tù ngay', color: 'bg-red-700', icon: '🚔' });
-                } else if ([1, 3, 5, 7, 9, 11, 13, 15, 17, 19, 21, 23].includes(coord.id) && landIdx < shuffledLands.length) {
+                } else if (landSlotSet.has(coord.id) && landIdx < shuffledLands.length) {
                     const l = shuffledLands[landIdx++];
                     tiles.push({ ...coord, type: 'land', ...l });
                 } else {
@@ -565,19 +773,22 @@
             return tiles;
         }
 
-        // Danh sách thẻ bài & sự kiện hài hước, bựa bựa
+        // Kho 16 thẻ sự kiện hài hước, bựa bựa
         const EVENT_CARDS = [
             { title: "Hát Cho Chaien Nghe!", desc: "Bạn lỡ khen Chaien hát hay, Chaien xúc động bo cho bạn +35.000đ!", money: 35000, type: 'bonus' },
             { title: "Trượt Vỏ Chuối!", desc: "Bạn đạp trúng vỏ chuối của Nobita, văng mất 20.000đ tiền lẻ!", money: -20000, type: 'penalty' },
-            { title: "Nhặt Được Đèn Thần...", desc: "Đèn thần hiện ra nhưng chỉ cho bạn 25.000đ rồi đi ngủ tiếp!", money: 25000, type: 'bonus' },
-            { title: "Bị Đòi Nợ Đầu Năm!", desc: "Chủ nợ gõ cửa đòi tiền trà đá, mất ngay 25.000đ!", money: -25000, type: 'penalty' },
-            { title: "Cánh Cửa Thần Kỳ Lỗi!", desc: "Cửa mở nhầm vào nhà kho, bạn lụm được +40.000đ tiền thừa!", money: 40000, type: 'bonus' },
-            { title: "Mất Ví Vì Mải Ngắm Mèo!", desc: "Mải ngắm Doraemon béo ú, bạn bị móc túi mất 30.000đ!", money: -30000, type: 'penalty' },
-            { title: "Livestream Bán Nước Mía", desc: "Bán 10 ly nước mía chốt đơn rần rần, lời ngay +30.000đ!", money: 30000, type: 'bonus' },
-            { title: "Về Vạch Xuất Phát Thần Tốc", desc: "Chong chóng tre bay thẳng về Xuất Phát và nhận +40.000đ!", moveTo: 0, money: 40000, type: 'bonus' }
+            { title: "Nhặt Được Đèn Thần...", desc: "Đèn thần hiện ra nhưng lười quá chỉ cho bạn 25.000đ rồi ngủ tiếp!", money: 25000, type: 'bonus' },
+            { title: "Bị Đòi Nợ Trà Đá!", desc: "Bà chủ quán trà đá gõ cửa đòi nợ cũ, mất ngay 22.000đ!", money: -22000, type: 'penalty' },
+            { title: "Cánh Cửa Thần Kỳ Lỗi!", desc: "Cửa mở nhầm vào kho báu, bạn lụm được +40.000đ tiền thừa!", money: 40000, type: 'bonus' },
+            { title: "Mất Ví Vì Mải Ngắm Mèo!", desc: "Mải ngắm Doraemon béo ú, bạn bị móc túi mất 25.000đ!", money: -25000, type: 'penalty' },
+            { title: "Livestream Bán Nước Mía", desc: "Chốt đơn rần rần 100 ly nước mía siêu to khổng lồ, lời +30.000đ!", money: 30000, type: 'bonus' },
+            { title: "Về Vạch Xuất Phát Thần Tốc", desc: "Chong chóng tre bay thẳng về Xuất Phát và nhận +40.000đ!", moveTo: 0, money: 40000, type: 'bonus' },
+            { title: "Trúng Số Độc Đắc... Giải Khuyến Khích", desc: "Trúng 2 số cuối tờ vé số, nhận ngay +30.000đ!", money: 30000, type: 'bonus' },
+            { title: "Bị Chim Bồ Câu Ị Lên Đầu", desc: "Tốn 15.000đ mua dầu gội đầu gấp!", money: -15000, type: 'penalty' },
+            { title: "Mượn Tiền Không Trả?", desc: "Bạn lỡ làm rơi 18.000đ vào cống thoát nước!", money: -18000, type: 'penalty' },
+            { title: "Nạp Lại Năng Lượng Siêu Cấp", desc: "Ăn trọn 1 đĩa bánh rán, hồi ngay kỹ năng nhân vật & +15.000đ!", money: 15000, resetSkill: true, type: 'bonus' }
         ];
 
-        // Biến bàn cờ hiện tại của ván (được đồng bộ qua roomState.boardTiles)
         let BOARD_TILES = generateRandomBoard();
 
         // ==========================================
@@ -591,6 +802,7 @@
         let currentRoomId = null;
         let roomState = null;
         let isAnimatingMove = false;
+        let isPassAndPlay = false;
 
         function formatVND(amount) {
             return new Intl.NumberFormat('vi-VN').format(Math.round(amount)) + ' đ';
@@ -617,22 +829,50 @@
             }, 3200);
         }
 
-        // Tạo mô hình nhà 3D thu nhỏ (SVG) hiển thị trên ô đất theo cấp độ (1 -> 4)
-        function getHouseModelSVG(level, ownerColor) {
+        // Thả biểu cảm bay vui nhộn ở trung tâm bàn cờ
+        window.sendFunnyReaction = function(text) {
+            playSound('laugh');
+            const container = document.getElementById('floating-reactions');
+            if (!container) return;
+            const bubble = document.createElement('div');
+            const offsetX = (Math.random() - 0.5) * 120;
+            bubble.style.marginLeft = `${offsetX}px`;
+            bubble.className = 'reaction-bubble bg-white/95 border-2 border-amber-400 px-3 py-1.5 rounded-full shadow-xl font-cartoon text-xs sm:text-base text-slate-800';
+            bubble.innerText = `${localPlayer.name}: ${text}`;
+            container.appendChild(bubble);
+            setTimeout(() => bubble.remove(), 2200);
+        };
+
+        // Đồng bộ trạng thái phòng (Firestore hoặc Local)
+        async function syncRoomUpdate(patch) {
+            if (!roomState) return;
+            Object.assign(roomState, patch);
+            if (!isOfflineMode && db && currentRoomId) {
+                try {
+                    const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', currentRoomId);
+                    await updateDoc(roomRef, patch);
+                } catch (e) {
+                    console.error("Lỗi cập nhật Firestore:", e);
+                }
+            } else {
+                renderGameScreen(roomState);
+            }
+        }
+
+        // Mô hình nhà 3D thu nhỏ (SVG) hiển thị trên ô đất theo cấp độ (1 -> 4)
+        function getHouseModelSVG(level) {
             if (!level || level <= 0) return '';
             if (level === 1) {
-                // Nhà cấp 1 nhỏ xinh
                 return `<div class="flex items-center justify-center" title="Nhà Cấp 1">
-                    <svg class="w-5 h-5 drop-shadow" viewBox="0 0 32 32">
+                    <svg class="w-4 h-4 sm:w-5 sm:h-5 drop-shadow" viewBox="0 0 32 32">
                         <polygon points="16,4 4,15 28,15" fill="#ef4444" stroke="#7f1d1d" stroke-width="2"/>
                         <rect x="7" y="15" width="18" height="13" fill="#fef08a" stroke="#854d0e" stroke-width="2"/>
                         <rect x="13" y="20" width="6" height="8" fill="#78350f"/>
                     </svg>
                 </div>`;
             } else if (level === 2) {
-                // Nhà 2 tầng khang trang
-                return `<div class="flex items-center justify-center gap-0.5" title="Nhà Phố 2 Tầng">
-                    <svg class="w-5 h-5 drop-shadow" viewBox="0 0 32 32">
+                return `<div class="flex items-center justify-center" title="Nhà Phố 2 Tầng">
+                    <svg class="w-4 h-4 sm:w-5 sm:h-5 drop-shadow" viewBox="0 0 32 32">
                         <polygon points="16,3 3,14 29,14" fill="#2563eb" stroke="#1e3a8a" stroke-width="2"/>
                         <rect x="6" y="14" width="20" height="15" fill="#ffffff" stroke="#1e293b" stroke-width="2"/>
                         <rect x="9" y="17" width="5" height="4" fill="#38bdf8"/>
@@ -641,9 +881,8 @@
                     </svg>
                 </div>`;
             } else if (level === 3) {
-                // Biệt thự cao cấp
                 return `<div class="flex items-center justify-center" title="Biệt Thự Sang Trọng">
-                    <svg class="w-6 h-6 drop-shadow" viewBox="0 0 36 36">
+                    <svg class="w-5 h-5 sm:w-6 sm:h-6 drop-shadow" viewBox="0 0 36 36">
                         <polygon points="18,2 2,14 34,14" fill="#9333ea" stroke="#581c87" stroke-width="2"/>
                         <rect x="5" y="14" width="26" height="18" fill="#fae8ff" stroke="#6b21a8" stroke-width="2"/>
                         <rect x="9" y="18" width="6" height="6" fill="#facc15"/>
@@ -652,9 +891,8 @@
                     </svg>
                 </div>`;
             } else {
-                // Khách sạn 5 sao / Tòa tháp tỷ phú (Level 4+)
                 return `<div class="flex items-center justify-center" title="Khách Sạn 5 Sao Tỷ Phú">
-                    <svg class="w-7 h-7 drop-shadow-md" viewBox="0 0 40 40">
+                    <svg class="w-6 h-6 sm:w-7 sm:h-7 drop-shadow-md" viewBox="0 0 40 40">
                         <polygon points="20,1 14,8 26,8" fill="#f59e0b"/>
                         <rect x="10" y="8" width="20" height="28" rx="2" fill="#fbbf24" stroke="#92400e" stroke-width="2"/>
                         <rect x="13" y="12" width="4" height="4" fill="#ffffff"/>
@@ -677,14 +915,15 @@
             CHARACTERS.forEach(char => {
                 const isSelected = localPlayer.charId === char.id;
                 const card = document.createElement('div');
-                card.className = `cursor-pointer rounded-2xl p-2.5 border-2 flex flex-col items-center transition-all ${
-                    isSelected ? `${char.bg} scale-105 shadow-md ring-2 ring-blue-500` : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
+                card.className = `cursor-pointer rounded-2xl p-2 border-2 flex flex-col items-center transition-all ${
+                    isSelected ? `${char.bg} scale-[1.03] shadow-md ring-2 ring-blue-500` : 'bg-slate-50 border-slate-200 hover:bg-slate-100'
                 }`;
                 card.innerHTML = `
-                    <div class="w-12 h-12 sm:w-14 sm:h-14 mb-1">${char.svg}</div>
-                    <span class="text-xs sm:text-sm font-extrabold text-slate-800 text-center">${char.name}</span>
-                    <span class="text-[10px] font-black text-purple-700 bg-purple-100 px-1.5 py-0.5 rounded mt-1">⚡ ${char.skillName}</span>
-                    <p class="text-[9px] text-slate-600 text-center mt-1 leading-tight line-clamp-2">${char.skillDesc}</p>
+                    <div class="w-11 h-11 sm:w-12 sm:h-12 mb-1">${char.svg}</div>
+                    <span class="text-xs font-extrabold text-slate-800 text-center">${char.name}</span>
+                    <span class="text-[9px] font-black text-purple-700 bg-purple-100 px-1.5 py-0.5 rounded mt-0.5 text-center">⚡ ${char.skillName} (CD ${char.cooldown})</span>
+                    <p class="text-[9px] text-emerald-700 font-bold text-center mt-1 leading-tight">${char.passiveDesc}</p>
+                    <p class="text-[9px] text-slate-600 text-center mt-0.5 leading-tight">${char.skillDesc}</p>
                 `;
                 card.onclick = () => {
                     localPlayer.charId = char.id;
@@ -695,6 +934,7 @@
         }
 
         document.getElementById('btn-to-lobby').onclick = () => {
+            initAudio();
             const nameInput = document.getElementById('input-player-name').value.trim();
             if (!nameInput) {
                 showToast("Vui lòng nhập tên của bạn trước khi vào sảnh!", "warn");
@@ -715,7 +955,6 @@
             document.getElementById('screen-login').classList.remove('hidden');
         };
 
-        // Tạo mã phòng ngẫu nhiên 4 ký tự
         function generateRoomCode() {
             const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
             let code = '';
@@ -725,82 +964,144 @@
 
         // Tạo phòng mới trên Firestore
         document.getElementById('btn-create-room').onclick = async () => {
+            initAudio();
             const btnCreate = document.getElementById('btn-create-room');
             const originalText = btnCreate.innerText;
             btnCreate.disabled = true;
             btnCreate.innerText = '⏳ ĐANG TẠO PHÒNG...';
 
             try {
+                if (!db || !currentUser) await initFirebase();
                 if (!db || !currentUser) {
-                    await initFirebase();
-                }
-                if (!db || !currentUser) {
-                    showToast("⚠️ Chưa bật Anonymous Auth trên Firebase! Bạn có thể bấm nút 'Chơi Ngay (Đấu Với Bot)' bên dưới để test game ngay.", "warn");
+                    showToast("⚠️ Chế độ Online chưa cấu hình máy chủ! Hãy dùng nút 'Đấu Với 3 Bot Siêu Lầy' hoặc '2 Người Chơi Cùng Máy' ở trên nhé.", "warn");
                     return;
                 }
 
                 const roomCode = generateRoomCode();
                 const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
                 const newBoard = generateRandomBoard();
+                const theme = MAP_THEMES[Math.floor(Math.random() * MAP_THEMES.length)];
                 BOARD_TILES = newBoard;
 
                 const initialRoomData = {
                     roomId: roomCode,
                     hostId: localPlayer.id,
-                    status: 'waiting', // waiting | playing | finished
+                    status: 'waiting',
                     turnIndex: 0,
-                    turnPhase: 'roll', // roll | action | end
+                    turnPhase: 'roll',
                     dice: [1, 1],
+                    mapTheme: theme,
                     boardTiles: newBoard,
-                    lastEvent: 'Phòng mới tạo với bàn cờ ngẫu nhiên & 200.000đ khởi nghiệp!',
-                    logs: [`🏠 ${localPlayer.name} đã tạo phòng ${roomCode} (Vốn 200k • Map ngẫu nhiên).`],
+                    lastEvent: `Bản đồ "${theme}" đã khởi tạo! Vốn 200.000đ mỗi người.`,
+                    logs: [`🏠 ${localPlayer.name} đã tạo phòng ${roomCode} (${theme} • Vốn 200k).`],
                     players: [
                         {
                             id: localPlayer.id,
                             name: localPlayer.name,
                             charId: localPlayer.charId,
-                            money: 200000, // Khởi đầu 200.000 VND
+                            money: 200000,
                             pos: 0,
                             jailTurns: 0,
-                            skillUsed: false,
+                            skillCooldown: 0,
                             bankrupt: false
                         }
                     ],
-                    properties: {} // { tileId: { ownerId, level, multiplier } }
+                    properties: {}
                 };
 
                 await setDoc(roomRef, initialRoomData);
                 subscribeToRoom(roomCode);
-                showToast(`Đã tạo phòng ${roomCode}! Hãy gửi ID cho bạn bè.`, "success");
+                showToast(`Đã tạo phòng ${roomCode}! Gửi mã cho bạn bè cùng chơi.`, "success");
             } catch (e) {
                 console.error("Lỗi tạo phòng:", e);
-                const msg = e.code === 'permission-denied' 
-                    ? 'Lỗi Firestore Rules: Hãy vào Firebase -> Firestore Database -> Tab Rules và sửa thành allow read, write: if true;' 
-                    : `Không thể tạo phòng (${e.code || e.message}). Hãy kiểm tra đã bật Firestore Database chưa!`;
-                showToast(msg, "error");
+                showToast("Không thể kết nối phòng Online. Bạn có thể chơi ngay chế độ Bot / Cùng máy!", "error");
             } finally {
                 btnCreate.disabled = false;
                 btnCreate.innerText = originalText;
             }
         };
 
-        // Chế độ chơi Offline / Đấu với Bot ngay lập tức không cần mạng
+        // Chế độ Đấu với 3 Bot siêu lầy
         document.getElementById('btn-play-offline').onclick = () => {
+            initAudio();
             isOfflineMode = true;
-            currentRoomId = 'OFFLINE';
-            const botChar = CHARACTERS.find(c => c.id !== localPlayer.charId) || CHARACTERS[1];
+            isPassAndPlay = false;
+            currentRoomId = 'BOT-4P';
+            const otherChars = CHARACTERS.filter(c => c.id !== localPlayer.charId).sort(() => Math.random() - 0.5).slice(0, 3);
             const newBoard = generateRandomBoard();
+            const theme = MAP_THEMES[Math.floor(Math.random() * MAP_THEMES.length)];
             BOARD_TILES = newBoard;
+            buildBoardDOM();
+
+            const players = [
+                {
+                    id: localPlayer.id,
+                    name: localPlayer.name,
+                    charId: localPlayer.charId,
+                    money: 200000,
+                    pos: 0,
+                    jailTurns: 0,
+                    skillCooldown: 0,
+                    bankrupt: false,
+                    isBot: false
+                },
+                ...otherChars.map((bc, idx) => ({
+                    id: `bot_${idx + 1}`,
+                    name: `${bc.name} (Bot)`,
+                    charId: bc.id,
+                    money: 200000,
+                    pos: 0,
+                    jailTurns: 0,
+                    skillCooldown: 0,
+                    bankrupt: false,
+                    isBot: true
+                }))
+            ];
+
             roomState = {
-                roomId: 'BOT-1V1',
+                roomId: 'BOT-4P',
                 hostId: localPlayer.id,
                 status: 'playing',
                 turnIndex: 0,
                 turnPhase: 'roll',
                 dice: [1, 1],
+                mapTheme: theme,
                 boardTiles: newBoard,
-                lastEvent: `Chế độ đấu với Bot! Vốn 200k • Lượt của ${localPlayer.name}.`,
-                logs: [`🤖 Trận đấu bựa bắt đầu với ${botChar.name} (Bot)! Mỗi bên có 200.000đ.`],
+                lastEvent: `Khởi đầu 200.000đ tại ${theme}! Lượt của ${localPlayer.name}.`,
+                logs: [`🤖 Đại chiến 4 người tại ${theme}! Mỗi người có 200.000đ khởi nghiệp.`],
+                players,
+                properties: {}
+            };
+
+            document.getElementById('screen-lobby').classList.add('hidden');
+            document.getElementById('screen-game').classList.remove('hidden');
+            renderGameScreen(null);
+            showToast(`Đã vào ${theme}!`, "success");
+        };
+
+        // Chế độ 2 Người Chơi Cùng Máy (Pass & Play)
+        document.getElementById('btn-play-passplay').onclick = () => {
+            initAudio();
+            isOfflineMode = true;
+            isPassAndPlay = true;
+            currentRoomId = 'LOCAL-2P';
+            const p2Char = CHARACTERS.find(c => c.id !== localPlayer.charId) || CHARACTERS[1];
+            const newBoard = generateRandomBoard();
+            const theme = MAP_THEMES[Math.floor(Math.random() * MAP_THEMES.length)];
+            BOARD_TILES = newBoard;
+            buildBoardDOM();
+
+            roomState = {
+                roomId: 'CÙNG MÁY',
+                hostId: localPlayer.id,
+                status: 'playing',
+                turnIndex: 0,
+                turnPhase: 'roll',
+                dice: [1, 1],
+                mapTheme: theme,
+                boardTiles: newBoard,
+                lastEvent: `Chế độ 2 người cùng máy! Lượt của ${localPlayer.name}.`,
+                logs: [`👥 Trận đấu 2 người cùng máy bắt đầu tại ${theme}! Vốn 200k mỗi người.`],
                 players: [
                     {
                         id: localPlayer.id,
@@ -809,36 +1110,40 @@
                         money: 200000,
                         pos: 0,
                         jailTurns: 0,
-                        skillUsed: false,
+                        skillCooldown: 0,
                         bankrupt: false,
                         isBot: false
                     },
                     {
-                        id: 'bot_player_1',
-                        name: botChar.name + ' (Bot)',
-                        charId: botChar.id,
+                        id: 'local_p2',
+                        name: `${p2Char.name} (P2)`,
+                        charId: p2Char.id,
                         money: 200000,
                         pos: 0,
                         jailTurns: 0,
-                        skillUsed: false,
+                        skillCooldown: 0,
                         bankrupt: false,
-                        isBot: true
+                        isBot: false
                     }
                 ],
                 properties: {}
             };
+
             document.getElementById('screen-lobby').classList.add('hidden');
             document.getElementById('screen-game').classList.remove('hidden');
             renderGameScreen(null);
-            showToast("Đã vào bàn chơi với Bot!", "success");
+            showToast("Chế độ 2 người cùng máy sẵn sàng!", "success");
         };
 
-        // Tham gia phòng bằng ID
+        // Tham gia phòng Online bằng ID
         document.getElementById('btn-join-room').onclick = async () => {
+            initAudio();
             if (!db || !currentUser) {
-                showToast("Máy chủ chưa sẵn sàng. Đang thử kết nối lại...", "warn");
                 await initFirebase();
-                if (!db || !currentUser) return;
+                if (!db || !currentUser) {
+                    showToast("Máy chủ Online chưa bật. Hãy dùng chế độ Đấu Bot hoặc 2 Người Cùng Máy!", "warn");
+                    return;
+                }
             }
             const code = document.getElementById('input-room-id').value.trim().toUpperCase();
             if (code.length < 4) {
@@ -863,16 +1168,15 @@
                     return;
                 }
 
-                // Thêm người chơi vào phòng nếu chưa có
                 if (!data.players.some(p => p.id === localPlayer.id)) {
                     const updatedPlayers = [...data.players, {
                         id: localPlayer.id,
                         name: localPlayer.name,
                         charId: localPlayer.charId,
-                        money: 200000, // 200k VND
+                        money: 200000,
                         pos: 0,
                         jailTurns: 0,
-                        skillUsed: false,
+                        skillCooldown: 0,
                         bankrupt: false
                     }];
                     const updatedLogs = [...data.logs, `👋 ${localPlayer.name} đã tham gia phòng!`];
@@ -887,7 +1191,6 @@
             }
         };
 
-        // Sao chép ID phòng
         document.getElementById('btn-copy-room').onclick = () => {
             if (!currentRoomId) return;
             const tempInput = document.createElement('input');
@@ -899,8 +1202,7 @@
             showToast(`Đã sao chép mã phòng: ${currentRoomId}`, "success");
         };
 
-        // Rời phòng chờ
-        document.getElementById('btn-leave-room').onclick = async () => {
+        document.getElementById('btn-leave-room').onclick = () => {
             if (unsubscribeRoom) unsubscribeRoom();
             currentRoomId = null;
             roomState = null;
@@ -908,7 +1210,6 @@
             document.getElementById('lobby-actions').classList.remove('hidden');
         };
 
-        // Chủ phòng bắt đầu game
         document.getElementById('btn-start-game').onclick = async () => {
             if (!roomState || roomState.hostId !== localPlayer.id) return;
             await syncRoomUpdate({
@@ -916,7 +1217,7 @@
                 turnIndex: 0,
                 turnPhase: 'roll',
                 lastEvent: `Trận đấu bắt đầu! Lượt của ${roomState.players[0].name}.`,
-                logs: [...roomState.logs, `🎮 Ván đấu chính thức bắt đầu! Mỗi người có 500.000đ.`]
+                logs: [...roomState.logs, `🎮 Ván đấu chính thức bắt đầu! Mỗi người có 200.000đ.`]
             });
         };
 
@@ -926,6 +1227,7 @@
         function subscribeToRoom(roomCode) {
             if (unsubscribeRoom) unsubscribeRoom();
             currentRoomId = roomCode;
+            isOfflineMode = false;
             const roomRef = doc(db, 'artifacts', appId, 'public', 'data', 'rooms', roomCode);
 
             unsubscribeRoom = onSnapshot(roomRef, (docSnap) => {
@@ -961,7 +1263,7 @@
 
             const list = document.getElementById('waiting-players-list');
             list.innerHTML = '';
-            roomState.players.forEach((p, idx) => {
+            roomState.players.forEach(p => {
                 const charObj = CHARACTERS.find(c => c.id === p.charId) || CHARACTERS[0];
                 const isHost = p.id === roomState.hostId;
                 const item = document.createElement('div');
@@ -973,7 +1275,7 @@
                             <div class="font-extrabold text-slate-800 text-sm flex items-center gap-1.5">
                                 ${p.name} ${p.id === localPlayer.id ? '<span class="text-xs text-blue-600">(Bạn)</span>' : ''}
                             </div>
-                            <div class="text-xs text-slate-500 font-bold">${charObj.name} • 500k VNĐ</div>
+                            <div class="text-xs text-slate-500 font-bold">${charObj.name} • 200k VNĐ</div>
                         </div>
                     </div>
                     ${isHost ? '<span class="bg-amber-400 text-slate-900 text-[10px] font-black px-2.5 py-1 rounded-full uppercase">Chủ phòng</span>' : '<span class="text-xs font-bold text-emerald-600">Sẵn sàng</span>'}
@@ -991,7 +1293,6 @@
         // ==========================================
         function buildBoardDOM() {
             const board = document.getElementById('monopoly-board');
-            // Xóa các ô cũ nếu có (giữ lại phần tử trung tâm đầu tiên)
             const centerBox = board.firstElementChild;
             board.innerHTML = '';
             board.appendChild(centerBox);
@@ -1007,12 +1308,12 @@
                 if (tile.type === 'land') {
                     tileEl.innerHTML = `
                         <div class="${tile.color} h-3 sm:h-4 w-full flex items-center justify-center">
-                            <span id="tile-mult-${tile.id}" class="text-[9px] font-black text-white tracking-tighter"></span>
+                            <span id="tile-mult-${tile.id}" class="text-[8px] sm:text-[9px] font-black text-white tracking-tighter"></span>
                         </div>
                         <div class="px-1 py-0.5 text-center flex-1 flex flex-col justify-between">
-                            <div class="text-[9px] sm:text-[11px] font-extrabold text-slate-800 leading-tight line-clamp-2">${tile.name}</div>
-                            <div id="tile-house-${tile.id}" class="my-auto flex items-center justify-center min-h-[20px]"></div>
-                            <div id="tile-price-${tile.id}" class="text-[9px] sm:text-[10px] font-black text-slate-600 bg-slate-200/80 rounded px-1">
+                            <div class="text-[8px] sm:text-[11px] font-extrabold text-slate-800 leading-tight line-clamp-2">${tile.name}</div>
+                            <div id="tile-house-${tile.id}" class="my-auto flex items-center justify-center min-h-[16px] sm:min-h-[20px]"></div>
+                            <div id="tile-price-${tile.id}" class="text-[8px] sm:text-[10px] font-black text-slate-600 bg-slate-200/80 rounded px-1">
                                 ${formatShortVND(tile.price)}
                             </div>
                         </div>
@@ -1020,12 +1321,12 @@
                     `;
                 } else {
                     tileEl.innerHTML = `
-                        <div class="${tile.color} text-white text-[8px] sm:text-[10px] font-black text-center py-0.5 uppercase truncate px-1">
+                        <div class="${tile.color} text-white text-[7px] sm:text-[10px] font-black text-center py-0.5 uppercase truncate px-1">
                             ${tile.name}
                         </div>
-                        <div class="flex-1 flex flex-col items-center justify-center p-1 text-center">
-                            <div class="text-lg sm:text-2xl leading-none mb-0.5">${tile.icon}</div>
-                            <div class="text-[8px] sm:text-[10px] font-bold text-slate-600 leading-tight">${tile.sub}</div>
+                        <div class="flex-1 flex flex-col items-center justify-center p-0.5 sm:p-1 text-center">
+                            <div class="text-base sm:text-2xl leading-none mb-0.5">${tile.icon}</div>
+                            <div class="text-[7px] sm:text-[10px] font-bold text-slate-600 leading-tight">${tile.sub}</div>
                         </div>
                         <div id="tile-tokens-${tile.id}" class="absolute inset-0 pointer-events-none flex flex-wrap items-center justify-center gap-0.5 p-1 z-20"></div>
                     `;
@@ -1034,33 +1335,45 @@
             });
         }
 
-        function renderGameScreen(prevState) {
-            document.getElementById('game-room-id').innerText = roomState.roomId;
+        function isCurrentTurnControllable(activePlayer) {
+            if (!activePlayer || roomState.status !== 'playing') return false;
+            if (isPassAndPlay && !activePlayer.isBot) return true;
+            return activePlayer.id === localPlayer.id;
+        }
 
-            // 1. Render danh sách người chơi bên trái
+        function renderGameScreen() {
+            document.getElementById('game-room-id').innerText = roomState.roomId;
+            document.getElementById('map-theme-badge').innerText = `🗺️ ${roomState.mapTheme || 'Bản Đồ Ngẫu Nhiên'}`;
+
+            // 1. Render danh sách người chơi
             const panel = document.getElementById('game-players-panel');
             panel.innerHTML = '';
             roomState.players.forEach((p, idx) => {
                 const charObj = CHARACTERS.find(c => c.id === p.charId) || CHARACTERS[0];
                 const isTurn = idx === roomState.turnIndex && roomState.status === 'playing';
+                const cd = p.skillCooldown || 0;
                 const card = document.createElement('div');
-                card.className = `p-2.5 sm:p-3 rounded-2xl border-2 transition-all flex items-center justify-between ${
+                card.className = `p-2 sm:p-2.5 rounded-2xl border-2 transition-all flex items-center justify-between ${
                     p.bankrupt ? 'bg-slate-800/60 border-slate-700 opacity-50' :
                     isTurn ? 'bg-amber-50 border-amber-400 shadow-lg scale-[1.02]' : 'bg-white/95 border-slate-200'
                 }`;
                 card.innerHTML = `
-                    <div class="flex items-center gap-2.5 min-w-0">
-                        <div class="relative w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-white p-1 shadow shrink-0 border-2" style="border-color: ${charObj.color}">
+                    <div class="flex items-center gap-2 min-w-0">
+                        <div class="relative w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-white p-0.5 shadow shrink-0 border-2" style="border-color: ${charObj.color}">
                             ${charObj.svg}
-                            ${p.jailTurns > 0 ? '<span class="absolute -top-1 -right-1 text-xs bg-slate-800 text-white rounded-full px-1">⛓️</span>' : ''}
+                            ${p.jailTurns > 0 ? '<span class="absolute -top-1 -right-1 text-[10px] bg-slate-800 text-white rounded-full px-1">⛓️</span>' : ''}
+                            ${p.nobitaShield ? '<span class="absolute -bottom-1 -right-1 text-[10px] bg-yellow-400 text-slate-900 rounded-full px-1">🛡️</span>' : ''}
                         </div>
                         <div class="truncate">
                             <div class="font-extrabold text-slate-800 text-xs sm:text-sm truncate flex items-center gap-1">
                                 ${p.name}
                                 ${isTurn ? '<span class="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span>' : ''}
                             </div>
-                            <div class="font-cartoon text-sm sm:text-base ${p.money < 100000 ? 'text-rose-600' : 'text-emerald-600'}">
+                            <div class="font-cartoon text-xs sm:text-sm ${p.money < 50000 ? 'text-rose-600' : 'text-emerald-600'}">
                                 ${p.bankrupt ? 'PHÁ SẢN 💀' : formatVND(p.money)}
+                            </div>
+                            <div class="text-[9px] font-bold text-purple-700 truncate">
+                                ⚡ ${charObj.skillName}: ${cd > 0 ? `Hồi ${cd} lượt` : 'Sẵn sàng!'}
                             </div>
                         </div>
                     </div>
@@ -1089,8 +1402,8 @@
                         tileEl.style.borderColor = borderColor;
                         tileEl.style.borderWidth = '2.5px';
 
-                        houseContainer.innerHTML = getHouseModelSVG(prop.level, borderColor);
-                        const currentRent = calculateRent(tile, prop);
+                        houseContainer.innerHTML = getHouseModelSVG(prop.level);
+                        const currentRent = calculateRent(tile, prop, owner);
                         priceTag.innerText = `Thuê: ${formatShortVND(currentRent)}`;
                         priceTag.style.backgroundColor = borderColor;
                         priceTag.style.color = '#ffffff';
@@ -1114,7 +1427,7 @@
                         const charObj = CHARACTERS.find(c => c.id === p.charId) || CHARACTERS[0];
                         const isTurn = idx === roomState.turnIndex;
                         const token = document.createElement('div');
-                        token.className = `player-token w-7 h-7 sm:w-9 sm:h-9 rounded-full bg-white p-0.5 border-2 ${isTurn ? 'active-turn-token' : ''}`;
+                        token.className = `player-token w-6 h-6 sm:w-9 sm:h-9 rounded-full bg-white p-0.5 border-2 ${isTurn ? 'active-turn-token' : ''}`;
                         token.style.borderColor = charObj.color;
                         token.innerHTML = charObj.svg;
                         tokenContainer.appendChild(token);
@@ -1122,14 +1435,14 @@
                 });
             });
 
-            // 4. Cập nhật trung tâm bàn cờ (Xúc xắc, Lượt, Nút bấm)
+            // 4. Cập nhật trung tâm bàn cờ
             const activePlayer = roomState.players[roomState.turnIndex];
-            const isMyTurn = activePlayer && activePlayer.id === localPlayer.id && roomState.status === 'playing';
+            const canControl = isCurrentTurnControllable(activePlayer);
 
             document.getElementById('turn-indicator').innerHTML = `
-                <span>Lượt của:</span>
+                <span>Lượt:</span>
                 <span class="text-blue-700 font-black">${activePlayer ? activePlayer.name : ''}</span>
-                ${isMyTurn ? '<span class="bg-emerald-500 text-white text-[10px] px-2 py-0.5 rounded-full">LƯỢT BẠN</span>' : ''}
+                ${canControl ? '<span class="bg-emerald-500 text-white text-[9px] sm:text-[10px] px-1.5 py-0.5 rounded-full">LƯỢT BẠN</span>' : ''}
             `;
 
             document.getElementById('dice-1').innerText = roomState.dice[0];
@@ -1140,19 +1453,26 @@
             const btnEnd = document.getElementById('btn-end-turn');
             const btnSkill = document.getElementById('btn-use-skill');
             const charInfo = activePlayer ? (CHARACTERS.find(c => c.id === activePlayer.charId) || CHARACTERS[0]) : CHARACTERS[0];
+            const cd = activePlayer ? (activePlayer.skillCooldown || 0) : 0;
 
-            if (isMyTurn && !isAnimatingMove && activePlayer && !activePlayer.skillUsed) {
+            if (canControl && !isAnimatingMove && activePlayer) {
                 btnSkill.classList.remove('hidden');
-                btnSkill.disabled = false;
-                btnSkill.innerText = `⚡ ${charInfo.skillName.toUpperCase()}`;
+                if (cd === 0) {
+                    btnSkill.disabled = false;
+                    btnSkill.innerText = `⚡ ${charInfo.skillName.toUpperCase()}`;
+                } else {
+                    btnSkill.disabled = true;
+                    btnSkill.innerText = `⏳ ${charInfo.skillName.toUpperCase()} (${cd} LƯỢT)`;
+                }
             } else {
                 btnSkill.classList.add('hidden');
             }
 
-            if (isMyTurn && !isAnimatingMove) {
+            if (canControl && !isAnimatingMove) {
                 if (roomState.turnPhase === 'roll') {
                     btnRoll.classList.remove('hidden');
                     btnRoll.disabled = false;
+                    btnRoll.innerText = activePlayer.jailTurns > 0 ? '⛓️ TUNG ĐÔI RA TÙ' : '🎲 TUNG XÚC XẮC';
                     btnEnd.classList.add('hidden');
                 } else if (roomState.turnPhase === 'end') {
                     btnRoll.classList.add('hidden');
@@ -1165,11 +1485,8 @@
             } else {
                 btnRoll.classList.remove('hidden');
                 btnRoll.disabled = true;
-                btnRoll.innerText = isMyTurn ? '⏳ ĐANG XỬ LÝ...' : `⏳ CHỜ ${activePlayer?.name.toUpperCase()}`;
+                btnRoll.innerText = canControl ? '⏳ ĐANG DI CHUYỂN...' : `⏳ CHỜ ${activePlayer?.name.toUpperCase()}`;
                 btnEnd.classList.add('hidden');
-            }
-            if (isMyTurn && roomState.turnPhase === 'roll') {
-                btnRoll.innerText = activePlayer.jailTurns > 0 ? '⛓️ TUNG ĐÔI ĐỂ RA TÙ' : '🎲 TUNG XÚC XẮC';
             }
 
             // 5. Kiểm tra kết thúc ván đấu
@@ -1184,74 +1501,121 @@
         }
 
         // ==========================================
-        // 9. LOGIC TÍNH TIỀN THUÊ & NÂNG CẤP NHÀ
+        // 9. LOGIC TÍNH TIỀN THUÊ, GIÁ MUA & NÂNG CẤP
         // ==========================================
-        function calculateRent(tile, prop) {
+        function calculateRent(tile, prop, owner) {
             if (!prop) return tile.rent;
-            // Cấp 1: x1, Cấp 2: x2.2, Cấp 3 (Biệt thự): x4, Cấp 4 (Khách sạn 5 sao): x6.5
-            const levelFactors = [1, 1, 2.2, 4.0, 6.5];
+            const levelFactors = [1, 1, 2.2, 3.8, 6.0];
             const factor = levelFactors[prop.level] || 1;
             const mult = prop.multiplier || 1;
-            return Math.round(tile.rent * factor * mult);
+            let rent = tile.rent * factor * mult;
+            // Nội tại của Chaien: Tăng 15% tiền thuê đất
+            if (owner && owner.charId === 'chaien') {
+                rent *= 1.15;
+            }
+            return Math.round(rent);
         }
 
-        function calculateUpgradeCost(tile, currentLevel) {
-            return Math.round(tile.price * (0.65 + currentLevel * 0.3));
+        function getEffectiveLandPrice(tile, player) {
+            let price = tile.price;
+            // Nội tại của Xeko: Giảm 15% giá mua đất
+            if (player.charId === 'suneo') price *= 0.85;
+            // Kỹ năng Khoe Của của Xeko: Giảm thêm 25%
+            if (player.suneoDiscount) price *= 0.75;
+            return Math.round(price);
         }
 
-        // Kích hoạt kỹ năng riêng của từng nhân vật
-        document.getElementById('btn-use-skill').onclick = async () => {
-            if (!roomState || isAnimatingMove) return;
-            const idx = roomState.turnIndex;
-            const p = roomState.players[idx];
-            if (!p || p.id !== localPlayer.id || p.skillUsed) return;
+        function calculateUpgradeCost(tile, currentLevel, player) {
+            let cost = tile.price * (0.6 + currentLevel * 0.25);
+            // Nội tại của Dorami: Giảm 20% chi phí nâng cấp
+            if (player && player.charId === 'dorami') cost *= 0.8;
+            return Math.round(cost);
+        }
 
+        // ==========================================
+        // 10. KÍCH HOẠT KỸ NĂNG CHỦ ĐỘNG CỦA TỪNG NHÂN VẬT
+        // ==========================================
+        async function executeCharacterSkill(playerIndex) {
             let updatedPlayers = JSON.parse(JSON.stringify(roomState.players));
             let updatedProps = JSON.parse(JSON.stringify(roomState.properties || {}));
-            let me = updatedPlayers[idx];
-            me.skillUsed = true;
+            let me = updatedPlayers[playerIndex];
+            const charInfo = CHARACTERS.find(c => c.id === me.charId) || CHARACTERS[0];
+            me.skillCooldown = charInfo.cooldown;
+
             let newLogs = [...roomState.logs];
             let msg = '';
 
             if (me.charId === 'doraemon') {
-                me.money += 45000;
-                msg = `🎒 ${me.name} mở Túi Thần Kỳ, nhận +45.000đ!`;
+                me.money += 40000;
+                msg = `🎒 ${me.name} mở Túi Thần Kỳ rút bảo bối ngân hàng, nhận ngay +40.000đ!`;
             } else if (me.charId === 'chaien') {
                 let collected = 0;
                 updatedPlayers.forEach((other, oIdx) => {
-                    if (oIdx !== idx && !other.bankrupt) {
-                        const take = Math.min(other.money, 25000);
+                    if (oIdx !== playerIndex && !other.bankrupt) {
+                        const take = Math.min(other.money, 20000);
                         other.money -= take;
                         collected += take;
                     }
                 });
                 me.money += collected;
-                msg = `🎤 Chaien cất tiếng hát bá đạo, thu vé ${formatVND(collected)} từ mọi người!`;
+                msg = `🎤 Chaien mở Liveshow tra tấn màng nhĩ, cưỡng thu ${formatVND(collected)} tiền vé!`;
             } else if (me.charId === 'nobita') {
                 me.nobitaShield = true;
-                msg = `😴 ${me.name} bật chế độ Ngủ Gật, giảm 50% mọi khoản phạt lượt này!`;
+                msg = `😴 ${me.name} bật chế độ Ngủ Gật: Miễn nhiễm 100% tiền thuê nhà hoặc phạt ở lần tới!`;
             } else if (me.charId === 'shizuka') {
                 me.money += 35000;
                 me.jailTurns = 0;
-                msg = `🛁 ${me.name} tắm thơm tho, nhận +35.000đ và hết xui xẻo!`;
+                msg = `🛁 ${me.name} Tắm Thơm Tho, nhận +35.000đ và xóa sạch mọi trạng thái giam giữ!`;
             } else if (me.charId === 'suneo') {
-                me.money += 40000;
+                me.money += 35000;
                 me.suneoDiscount = true;
-                msg = `😏 ${me.name} khoe của đại gia, nhận +40.000đ & giảm 20% giá mua đất lượt này!`;
+                msg = `😏 ${me.name} Khoe Của Đại Gia, nhận +35.000đ & giảm thêm 25% giá mua đất lượt này!`;
             } else if (me.charId === 'dorami') {
                 const myTileIds = Object.keys(updatedProps).filter(tid => updatedProps[tid].ownerId === me.id && updatedProps[tid].level < 4);
                 if (myTileIds.length > 0) {
-                    const tid = myTileIds[0];
+                    const tid = myTileIds[Math.floor(Math.random() * myTileIds.length)];
                     updatedProps[tid].level += 1;
                     const tName = BOARD_TILES.find(t => t.id == tid)?.name || 'khu đất';
-                    msg = `🎀 Dorami dùng Bánh Mì Chuyển Giao nâng cấp ${tName} lên Cấp ${updatedProps[tid].level}!`;
+                    msg = `🎀 Dorami dùng Bánh Mì Tiến Hóa nâng cấp ${tName} miễn phí lên Cấp ${updatedProps[tid].level}!`;
                 } else {
-                    me.money += 35000;
-                    msg = `🎀 Dorami tặng bạn +35.000đ bánh rán ngọt ngào!`;
+                    me.money += 40000;
+                    msg = `🎀 Dorami chưa có đất để nâng nên nhận +40.000đ bánh rán!`;
+                }
+            } else if (me.charId === 'luffy') {
+                let richestIdx = -1;
+                let maxMoney = -1;
+                updatedPlayers.forEach((other, oIdx) => {
+                    if (oIdx !== playerIndex && !other.bankrupt && other.money > maxMoney) {
+                        maxMoney = other.money;
+                        richestIdx = oIdx;
+                    }
+                });
+                if (richestIdx !== -1) {
+                    const stolen = Math.min(updatedPlayers[richestIdx].money, 25000);
+                    updatedPlayers[richestIdx].money -= stolen;
+                    me.money += stolen;
+                    msg = `🍖 Luffy vươn tay cao su cuỗm ngay ${formatVND(stolen)} từ đại gia ${updatedPlayers[richestIdx].name}!`;
+                }
+            } else if (me.charId === 'teacher') {
+                let richestIdx = -1;
+                let maxMoney = -1;
+                updatedPlayers.forEach((other, oIdx) => {
+                    if (oIdx !== playerIndex && !other.bankrupt && other.money > maxMoney) {
+                        maxMoney = other.money;
+                        richestIdx = oIdx;
+                    }
+                });
+                if (richestIdx !== -1) {
+                    updatedPlayers[richestIdx].pos = 6; // Tống vào Nhà Tù
+                    updatedPlayers[richestIdx].jailTurns = 1;
+                    const fine = Math.min(updatedPlayers[richestIdx].money, 15000);
+                    updatedPlayers[richestIdx].money -= fine;
+                    me.money += fine;
+                    msg = `📏 Thầy Chủ Nhiệm gọi phụ huynh! Nhốt ${updatedPlayers[richestIdx].name} vào Nhà Tù & tịch thu ${formatVND(fine)}!`;
                 }
             }
 
-            playSound('bonus');
+            playSound('skill');
             newLogs.push(msg);
             await syncRoomUpdate({
                 players: updatedPlayers,
@@ -1260,12 +1624,133 @@
                 logs: newLogs.slice(-25)
             });
             showToast(msg, "success");
+        }
+
+        document.getElementById('btn-use-skill').onclick = async () => {
+            if (!roomState || isAnimatingMove) return;
+            const idx = roomState.turnIndex;
+            const p = roomState.players[idx];
+            if (!isCurrentTurnControllable(p) || (p.skillCooldown || 0) > 0) return;
+            await executeCharacterSkill(idx);
         };
 
         // ==========================================
-        // 11. XỬ LÝ SỰ KIỆN TẠI Ô CỜ DỪNG CHÂN
+        // 11. TUNG XÚC XẮC & DI CHUYỂN NHÂN VẬT
         // ==========================================
-        async function handleTileLanding(tile) {
+        document.getElementById('btn-roll-dice').onclick = async () => {
+            initAudio();
+            if (!roomState || isAnimatingMove || roomState.turnPhase !== 'roll') return;
+            const idx = roomState.turnIndex;
+            const activePlayer = roomState.players[idx];
+            if (!isCurrentTurnControllable(activePlayer)) return;
+
+            isAnimatingMove = true;
+            playSound('dice');
+
+            const d1El = document.getElementById('dice-1');
+            const d2El = document.getElementById('dice-2');
+            d1El.classList.add('rolling');
+            d2El.classList.add('rolling');
+
+            await new Promise(r => setTimeout(r, 450));
+            d1El.classList.remove('rolling');
+            d2El.classList.remove('rolling');
+
+            const d1 = Math.floor(Math.random() * 6) + 1;
+            const d2 = Math.floor(Math.random() * 6) + 1;
+            const totalSteps = d1 + d2;
+            const isDouble = (d1 === d2);
+
+            let updatedPlayers = JSON.parse(JSON.stringify(roomState.players));
+            let player = updatedPlayers[idx];
+            let newLogs = [...roomState.logs];
+
+            // Kiểm tra đang ở tù
+            if (player.jailTurns > 0) {
+                if (isDouble) {
+                    player.jailTurns = 0;
+                    newLogs.push(`🎉 ${player.name} tung đôi (${d1}-${d2}) vượt ngục thành công!`);
+                } else {
+                    player.jailTurns -= 1;
+                    const msg = `⛓️ ${player.name} tung (${d1}-${d2}) không ra đôi, tiếp tục bóc lịch (còn ${player.jailTurns} lượt).`;
+                    isAnimatingMove = false;
+                    await syncRoomUpdate({
+                        dice: [d1, d2],
+                        players: updatedPlayers,
+                        turnPhase: 'end',
+                        lastEvent: msg,
+                        logs: [...newLogs, msg].slice(-25)
+                    });
+                    return;
+                }
+            }
+
+            // Nội tại của Luffy: Tung đôi được thưởng +20.000đ
+            if (isDouble && player.charId === 'luffy') {
+                player.money += 20000;
+                newLogs.push(`🍖 Nội tại Luffy: Tung đôi (${d1}-${d2}) nhận thưởng ăn mừng +20.000đ!`);
+            }
+
+            // Di chuyển từng bước trên bàn cờ
+            let currentPos = player.pos;
+            let passedStart = false;
+            for (let s = 0; s < totalSteps; s++) {
+                currentPos = (currentPos + 1) % BOARD_TILES.length;
+                if (currentPos === 0) passedStart = true;
+                player.pos = currentPos;
+                roomState.players[idx].pos = currentPos;
+                renderGameScreen();
+                await new Promise(r => setTimeout(r, 140));
+            }
+
+            // Qua ô Xuất Phát
+            let startBonusMsg = '';
+            if (passedStart) {
+                let startBonus = 40000;
+                if (player.charId === 'doraemon' || player.charId === 'shizuka') {
+                    startBonus += 15000; // Nội tại Mèo Máy Ú & Xuka
+                }
+                player.money += startBonus;
+                startBonusMsg = ` (+${formatShortVND(startBonus)} qua Xuất Phát)`;
+                playSound('bonus');
+            }
+
+            // Nội tại Thầy Chủ Nhiệm: Ai đứng chung ô với Thầy bị thu 10k tiền quỹ lớp
+            updatedPlayers.forEach((other, oIdx) => {
+                if (oIdx !== idx && !other.bankrupt && other.pos === currentPos) {
+                    if (other.charId === 'teacher') {
+                        const fee = Math.min(player.money, 10000);
+                        player.money -= fee;
+                        other.money += fee;
+                        newLogs.push(`📏 ${player.name} đụng mặt Thầy Chủ Nhiệm, bị thu ${formatVND(fee)} tiền quỹ lớp!`);
+                    } else if (player.charId === 'teacher') {
+                        const fee = Math.min(other.money, 10000);
+                        other.money -= fee;
+                        player.money += fee;
+                        newLogs.push(`📏 Thầy Chủ Nhiệm bắt gặp ${other.name}, thu ngay ${formatVND(fee)} tiền quỹ lớp!`);
+                    }
+                }
+            });
+
+            const landedTile = BOARD_TILES[currentPos];
+            newLogs.push(`🎲 ${player.name} tung (${d1}+${d2}=${totalSteps}) tới ${landedTile.name}${startBonusMsg}.`);
+
+            await syncRoomUpdate({
+                dice: [d1, d2],
+                players: updatedPlayers,
+                turnPhase: 'action',
+                lastEvent: `${player.name} dừng tại ${landedTile.name}${startBonusMsg}`,
+                logs: newLogs.slice(-25)
+            });
+
+            isAnimatingMove = false;
+            await handleTileLanding(landedTile, false);
+        };
+
+        // ==========================================
+        // 12. XỬ LÝ SỰ KIỆN TẠI Ô CỜ DỪNG CHÂN
+        // ==========================================
+        async function handleTileLanding(tile, isBotAuto = false) {
             let updatedPlayers = JSON.parse(JSON.stringify(roomState.players));
             let updatedProps = JSON.parse(JSON.stringify(roomState.properties || {}));
             let player = updatedPlayers[roomState.turnIndex];
@@ -1275,85 +1760,110 @@
             // 1. Ô ĐẤT BẤT ĐỘNG SẢN
             if (tile.type === 'land') {
                 const prop = updatedProps[tile.id];
+                const effectivePrice = getEffectiveLandPrice(tile, player);
+
                 if (!prop || !prop.ownerId) {
-                    // Đất trống -> Mở modal hỏi mua
-                    if (player.money >= tile.price) {
-                        openBuyLandModal(tile);
-            let bonusStartText = '';
-            if (passedStart) {
-                player.money += 40000;
-                bonusStartText = ' (+40.000đ qua Xuất Phát)';
-                playSound('bonus');
-            }
-            // 1. Ô ĐẤT BẤT ĐỘNG SẢN
-            if (tile.type === 'land') {
-                const prop = updatedProps[tile.id];
-                const effectivePrice = player.suneoDiscount ? Math.round(tile.price * 0.8) : tile.price;
-                if (!prop || !prop.ownerId) {
-                    // Đất trống -> Mở modal hỏi mua
+                    // Đất trống chưa có chủ
                     if (player.money >= effectivePrice) {
-                        openBuyLandModal({ ...tile, price: effectivePrice });
-                        return; // Chờ người chơi bấm Mua hoặc Bỏ qua
+                        if (isBotAuto) {
+                            player.money -= effectivePrice;
+                            player.suneoDiscount = false;
+                            updatedProps[tile.id] = { ownerId: player.id, level: 1, multiplier: 1 };
+                            eventSummary = `🤖 ${player.name} đã chốt đơn ${tile.name} (${formatVND(effectivePrice)})!`;
+                            newLogs.push(eventSummary);
+                        } else {
+                            openBuyLandModal(tile, effectivePrice);
+                            return; // Chờ người chơi chọn Mua hoặc Bỏ qua
+                        }
                     } else {
-                        eventSummary = `${player.name} dừng tại ${tile.name} nhưng không đủ tiền mua (${formatVND(effectivePrice)}).`;
-                        newLogs.push(`💸 ${eventSummary}`);
+                        player.suneoDiscount = false;
+                        eventSummary = `💸 ${player.name} ghé ${tile.name} nhưng ví mỏng không đủ ${formatVND(effectivePrice)} để mua!`;
+                        newLogs.push(eventSummary);
                     }
                 } else if (prop.ownerId === player.id) {
-                    // Đất của chính mình -> Mở modal nâng cấp nhà cửa
+                    // Đất của chính mình -> Nâng cấp nhà
+                    player.suneoDiscount = false;
                     if (prop.level < 4) {
-                        openUpgradeLandModal(tile, prop);
-                        return;
+                        const upgradeCost = calculateUpgradeCost(tile, prop.level, player);
+                        if (isBotAuto) {
+                            if (player.money >= upgradeCost) {
+                                player.money -= upgradeCost;
+                                updatedProps[tile.id].level += 1;
+                                eventSummary = `🤖 ${player.name} nâng cấp ${tile.name} lên Cấp ${updatedProps[tile.id].level}!`;
+                                newLogs.push(eventSummary);
+                            } else {
+                                eventSummary = `🤖 ${player.name} ghé thăm ${tile.name}.`;
+                            }
+                        } else {
+                            openUpgradeLandModal(tile, prop);
+                            return;
+                        }
                     } else {
-                        eventSummary = `${player.name} ghé thăm Khách Sạn 5 Sao của mình tại ${tile.name}!`;
-                        newLogs.push(`🏨 ${eventSummary}`);
+                        eventSummary = `🏨 ${player.name} tận hưởng kỳ nghỉ tại Khách Sạn 5 Sao ${tile.name}!`;
+                        newLogs.push(eventSummary);
                     }
                 } else {
-                    // Đất của đối thủ -> Trả tiền thuê nhà
-            // 4. Ô CÔNG VIÊN BẢO BỐI / QUÁN BÁNH RÁN
-            else if (tile.type === 'park') {
-                player.money += 30000;
-                playSound('bonus');
-                eventSummary = `🎡 ${player.name} ghé ${tile.name}, nhận thưởng +30.000đ!`;
-                newLogs.push(eventSummary);
-            }
-            // 5. Ô THUẾ & HÌNH PHẠT
-            else if (tile.type === 'tax' || tile.type === 'penalty') {
-                let fine = tile.id === 20 ? Math.max(15000, Math.round(player.money * 0.15)) : 20000;
-                if (player.nobitaShield) {
-                    fine = Math.round(fine * 0.5);
-                    player.nobitaShield = false;
+                    // Đất của đối thủ -> Trả tiền thuê nhà!
+                    player.suneoDiscount = false;
+                    const ownerIdx = updatedPlayers.findIndex(p => p.id === prop.ownerId);
+                    const owner = updatedPlayers[ownerIdx];
+                    let rent = calculateRent(tile, prop, owner);
+
+                    if (player.nobitaShield) {
+                        player.nobitaShield = false;
+                        eventSummary = `😴 Khiên Ngủ Gật kích hoạt! ${player.name} giả vờ ngủ say, trốn được ${formatVND(rent)} tiền thuê của ${owner.name}!`;
+                        playSound('skill');
+                        newLogs.push(eventSummary);
+                    } else {
+                        const paid = Math.min(player.money, rent);
+                        player.money -= rent; // Cho phép âm để kích hoạt phá sản
+                        if (owner && !owner.bankrupt) {
+                            owner.money += paid;
+                        }
+                        playSound('penalty');
+                        eventSummary = `💸 ${player.name} bước vào ${tile.name} của ${owner.name}, ngậm ngùi trả ${formatVND(rent)} tiền thuê!`;
+                        newLogs.push(eventSummary);
+                    }
                 }
-
-                player.money -= fine;
+            }
+            // 2. Ô BỊ BẮT TÙ
+            else if (tile.type === 'gotojail') {
+                player.pos = 6;
+                player.jailTurns = 1;
                 playSound('penalty');
-                eventSummary = `🚨 ${player.name} dính "${tile.name}", nộp phạt ${formatVND(fine)}!`;
+                eventSummary = `🚔 BẮT QUẢ TANG! ${player.name} bị tống thẳng vào Nhà Tù Bựa 1 lượt!`;
                 newLogs.push(eventSummary);
             }
-            // 3. Ô NHÀ TÙ (THĂM TÙ)
+            // 3. Ô NHÀ TÙ (CHỈ ĐI THĂM)
             else if (tile.type === 'jail') {
-                eventSummary = `👀 ${player.name} đi ngang qua thăm Nhà Tù an toàn.`;
+                eventSummary = `👀 ${player.name} đi ngang qua Nhà Tù Bựa, cười khẩy rồi đi tiếp.`;
                 newLogs.push(eventSummary);
             }
-            // 4. Ô CÔNG VIÊN BẢO BỐI
+            // 4. Ô CÔNG VIÊN / QUÁN BÁNH RÁN
             else if (tile.type === 'park') {
-                player.money += 60000;
+                let bonus = 30000;
+                if (player.charId === 'shizuka') bonus += 15000;
+                player.money += bonus;
                 playSound('bonus');
-                eventSummary = `🎡 ${player.name} vui chơi tại Công Viên Bảo Bối, nhận thưởng 60.000đ!`;
+                eventSummary = `🎡 ${player.name} vui chơi tại ${tile.name}, nhận thưởng +${formatVND(bonus)}!`;
                 newLogs.push(eventSummary);
             }
-            // 5. Ô THUẾ & HÌNH PHẠT
+            // 5. Ô THUẾ & HÌNH PHẠT BỰA
             else if (tile.type === 'tax' || tile.type === 'penalty') {
-                let fine = 60000;
-                if (tile.id === 4) fine = 50000;
-                else if (tile.id === 8) fine = 75000;
-                else if (tile.id === 20) fine = Math.max(50000, Math.round(player.money * 0.15)); // Thuế tỷ phú 15%
-
-                player.money -= fine;
-                playSound('penalty');
-                eventSummary = `🚨 ${player.name} dính hình phạt "${tile.name}", nộp phạt ${formatVND(fine)}!`;
+                let fine = tile.type === 'tax' ? 15000 : 20000;
+                if (player.nobitaShield) {
+                    player.nobitaShield = false;
+                    eventSummary = `😴 ${player.name} giả vờ ngủ gật, né trọn khoản phạt "${tile.name}"!`;
+                    playSound('skill');
+                } else {
+                    if (player.charId === 'nobita') fine = Math.round(fine * 0.75); // Nội tại giảm 25%
+                    player.money -= fine;
+                    playSound('penalty');
+                    eventSummary = `🤡 ${player.name} dính "${tile.name}", nộp phạt ${formatVND(fine)}!`;
+                }
                 newLogs.push(eventSummary);
             }
-            // 6. Ô KINH DOANH (NHÂN HỆ SỐ THU NHẬP CHO 1 Ô ĐẤT CỦA MÌNH)
+            // 6. Ô TRẠM ĐẦU TƯ KINH DOANH
             else if (tile.type === 'business') {
                 const myTileIds = Object.keys(updatedProps).filter(tid => updatedProps[tid].ownerId === player.id);
                 if (myTileIds.length > 0) {
@@ -1361,15 +1871,15 @@
                     updatedProps[targetId].multiplier = (updatedProps[targetId].multiplier || 1) + 0.5;
                     const targetTile = BOARD_TILES.find(t => t.id == targetId);
                     playSound('bonus');
-                    eventSummary = `📈 ${player.name} đầu tư Kinh Doanh thành công! Tiền thuê tại ${targetTile.name} tăng lên x${updatedProps[targetId].multiplier}!`;
+                    eventSummary = `📈 ${player.name} đầu tư mát tay! Tiền thuê tại ${targetTile.name} tăng lên x${updatedProps[targetId].multiplier}!`;
                 } else {
-                    player.money += 50000;
+                    player.money += 25000;
                     playSound('bonus');
-                    eventSummary = `📈 ${player.name} nhận cổ tức kinh doanh tự do +50.000đ!`;
+                    eventSummary = `📈 ${player.name} lướt sóng chứng khoán thành công, bỏ túi +25.000đ!`;
                 }
                 newLogs.push(eventSummary);
             }
-            // 7. Ô TIẾN HÓA (NÂNG CẤP MIỄN PHÍ 1 CẤP NHÀ HOẶC NHÂN ĐÔI GIÁ TRỊ)
+            // 7. Ô CỔNG TIẾN HÓA
             else if (tile.type === 'evolve') {
                 const myTileIds = Object.keys(updatedProps).filter(tid => updatedProps[tid].ownerId === player.id && updatedProps[tid].level < 4);
                 if (myTileIds.length > 0) {
@@ -1377,44 +1887,92 @@
                     updatedProps[targetId].level += 1;
                     const targetTile = BOARD_TILES.find(t => t.id == targetId);
                     playSound('buy');
-                    eventSummary = `🧬 TIẾN HÓA! ${targetTile.name} của ${player.name} được nâng cấp miễn phí lên Cấp ${updatedProps[targetId].level}!`;
+                    eventSummary = `🧬 TIẾN HÓA! ${targetTile.name} của ${player.name} tự động nâng cấp lên Cấp ${updatedProps[targetId].level}!`;
                 } else {
-                    player.money += 80000;
+                    player.money += 35000;
                     playSound('bonus');
-                    eventSummary = `⚡ Năng lượng tiến hóa ban tặng cho ${player.name} 80.000đ!`;
+                    eventSummary = `⚡ Năng lượng tiến hóa ban tặng cho ${player.name} +35.000đ!`;
                 }
                 newLogs.push(eventSummary);
             }
-            // 8. Ô KHÍ VẬN / CƠ HỘI
+            // 8. Ô SÒNG BẠC ĐỎ ĐEN (50/50)
+            else if (tile.type === 'gamble') {
+                const win = Math.random() < 0.52;
+                if (win) {
+                    player.money += 45000;
+                    playSound('bonus');
+                    eventSummary = `🎰 NỔ HŨ! ${player.name} quay trúng độc đắc tại Sòng Đỏ Đen, ẵm trọn +45.000đ!`;
+                } else {
+                    player.money -= 20000;
+                    playSound('penalty');
+                    eventSummary = `🎰 TOANG RỒI! ${player.name} cháy túi tại Sòng Đỏ Đen, mất 20.000đ!`;
+                }
+                newLogs.push(eventSummary);
+            }
+            // 9. Ô CỔNG KHÔNG GIAN (DỊCH CHUYỂN NGẪU NHIÊN)
+            else if (tile.type === 'teleport') {
+                const randTileId = Math.floor(Math.random() * BOARD_TILES.length);
+                player.pos = randTileId;
+                playSound('skill');
+                eventSummary = `🌀 Cổng Không Gian hút ${player.name} bay thẳng tới ${BOARD_TILES[randTileId].name}!`;
+                newLogs.push(eventSummary);
+            }
+            // 10. Ô HOÁN ĐỔI VỊ TRÍ VỚI ĐỐI THỦ
+            else if (tile.type === 'swap') {
+                const others = updatedPlayers.filter((p, i) => i !== roomState.turnIndex && !p.bankrupt);
+                if (others.length > 0) {
+                    const target = others[Math.floor(Math.random() * others.length)];
+                    const tempPos = player.pos;
+                    player.pos = target.pos;
+                    target.pos = tempPos;
+                    playSound('laugh');
+                    eventSummary = `🔀 HỀ CHÚA! ${player.name} hoán đổi vị trí trên bàn cờ với ${target.name}!`;
+                } else {
+                    player.money += 20000;
+                    eventSummary = `🔀 Không có ai để đổi chỗ, ${player.name} nhận +20.000đ an ủi!`;
+                }
+                newLogs.push(eventSummary);
+            }
+            // 11. Ô TRÀ ĐÁ HỒI CHIÊU
+            else if (tile.type === 'heal') {
+                player.money += 20000;
+                player.skillCooldown = Math.max(0, (player.skillCooldown || 0) - 2);
+                playSound('bonus');
+                eventSummary = `🍵 ${player.name} làm cốc Trà Đá Hồi Chiêu: Nhận +20.000đ & giảm 2 lượt hồi kỹ năng!`;
+                newLogs.push(eventSummary);
+            }
+            // 12. Ô THẺ BỰA VCL (KHÍ VẬN / CƠ HỘI HÀI HƯỚC)
             else if (tile.type === 'chance') {
                 const card = EVENT_CARDS[Math.floor(Math.random() * EVENT_CARDS.length)];
                 if (card.money) player.money += card.money;
                 if (typeof card.moveTo === 'number') player.pos = card.moveTo;
+                if (card.resetSkill) player.skillCooldown = 0;
                 playSound(card.type === 'bonus' ? 'bonus' : 'penalty');
-                eventSummary = `🎁 [${card.title}] ${player.name}: ${card.desc}`;
+                eventSummary = `🤪 [${card.title}] ${player.name}: ${card.desc}`;
                 newLogs.push(eventSummary);
             } else {
                 eventSummary = `${player.name} dừng chân tại ${tile.name}.`;
             }
 
-            // Kiểm tra phá sản
             await finalizeActionAndCheckBankrupt(updatedPlayers, updatedProps, eventSummary, newLogs);
         }
 
         // ==========================================
-        // 12. CÁC MODAL MUA ĐẤT, NÂNG CẤP & XEM Ô
+        // 13. CÁC MODAL MUA ĐẤT, NÂNG CẤP & XEM Ô
         // ==========================================
-        function openBuyLandModal(tile) {
+        function openBuyLandModal(tile, effectivePrice) {
             const modal = document.getElementById('action-modal');
+            const discountNote = effectivePrice < tile.price ? ` (Đã giảm giá đặc quyền từ ${formatShortVND(tile.price)})` : '';
+
             document.getElementById('modal-header-badge').innerText = 'CƠ HỘI ĐẦU TƯ ĐẤT';
             document.getElementById('modal-header-badge').className = 'inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase text-white bg-emerald-600 mb-2';
             document.getElementById('modal-title').innerText = tile.name;
-            document.getElementById('modal-desc').innerText = 'Khu đất này chưa có chủ! Bạn có muốn mua để thu tiền thuê từ người chơi khác không?';
+            document.getElementById('modal-desc').innerText = `${tile.vibe || 'Khu đất tiềm năng chưa có chủ!'}${discountNote}`;
 
             document.getElementById('modal-details').innerHTML = `
-                <div class="flex justify-between font-bold"><span>Giá mua đất:</span><span class="text-emerald-600">${formatVND(tile.price)}</span></div>
+                <div class="flex justify-between font-bold"><span>Giá mua đất:</span><span class="text-emerald-600">${formatVND(effectivePrice)}</span></div>
                 <div class="flex justify-between font-bold"><span>Tiền thuê cơ bản (Cấp 1):</span><span class="text-blue-600">${formatVND(tile.rent)}</span></div>
-                <div class="flex justify-between font-bold"><span>Tiền thuê Khách Sạn (Cấp 4):</span><span class="text-purple-600">${formatVND(tile.rent * 6.5)}</span></div>
+                <div class="flex justify-between font-bold"><span>Tiền thuê Khách Sạn (Cấp 4):</span><span class="text-purple-600">${formatVND(tile.rent * 6)}</span></div>
             `;
 
             const btns = document.getElementById('modal-buttons');
@@ -1422,18 +1980,19 @@
 
             const btnBuy = document.createElement('button');
             btnBuy.className = 'btn-cartoon flex-1 bg-emerald-500 hover:bg-emerald-600 text-white font-cartoon py-3 rounded-xl border-b-4 border-emerald-800';
-            btnBuy.innerText = `MUA ĐẤT (-${formatShortVND(tile.price)})`;
+            btnBuy.innerText = `MUA ĐẤT (-${formatShortVND(effectivePrice)})`;
             btnBuy.onclick = async () => {
                 modal.classList.add('hidden');
                 let updatedPlayers = JSON.parse(JSON.stringify(roomState.players));
                 let updatedProps = JSON.parse(JSON.stringify(roomState.properties || {}));
                 let player = updatedPlayers[roomState.turnIndex];
 
-                player.money -= tile.price;
+                player.money -= effectivePrice;
+                player.suneoDiscount = false;
                 updatedProps[tile.id] = { ownerId: player.id, level: 1, multiplier: 1 };
                 playSound('buy');
 
-                const msg = `🏠 ${player.name} đã mua ${tile.name} với giá ${formatVND(tile.price)}!`;
+                const msg = `🏠 ${player.name} đã mua ${tile.name} với giá ${formatVND(effectivePrice)}!`;
                 await finalizeActionAndCheckBankrupt(updatedPlayers, updatedProps, msg, [...roomState.logs, msg]);
             };
 
@@ -1442,9 +2001,11 @@
             btnSkip.innerText = 'BỎ QUA';
             btnSkip.onclick = async () => {
                 modal.classList.add('hidden');
-                const player = roomState.players[roomState.turnIndex];
-                const msg = `${player.name} quyết định không mua ${tile.name}.`;
-                await finalizeActionAndCheckBankrupt(roomState.players, roomState.properties || {}, msg, [...roomState.logs, msg]);
+                let updatedPlayers = JSON.parse(JSON.stringify(roomState.players));
+                updatedPlayers[roomState.turnIndex].suneoDiscount = false;
+                const player = updatedPlayers[roomState.turnIndex];
+                const msg = `${player.name} chê đắt nên không mua ${tile.name}.`;
+                await finalizeActionAndCheckBankrupt(updatedPlayers, roomState.properties || {}, msg, [...roomState.logs, msg]);
             };
 
             btns.appendChild(btnBuy);
@@ -1454,19 +2015,18 @@
 
         function openUpgradeLandModal(tile, prop) {
             const modal = document.getElementById('action-modal');
-            const nextLevel = prop.level + 1;
-            const upgradeCost = calculateUpgradeCost(tile, prop.level);
-            const currentRent = calculateRent(tile, prop);
-            const nextRent = calculateRent(tile, { ...prop, level: nextLevel });
-            const levelNames = ['', 'Nhà Cấp 1', 'Nhà Phố 2 Tầng', 'Biệt Thự Cao Cấp', 'Khách Sạn 5 Sao'];
-
             const player = roomState.players[roomState.turnIndex];
+            const nextLevel = prop.level + 1;
+            const upgradeCost = calculateUpgradeCost(tile, prop.level, player);
+            const currentRent = calculateRent(tile, prop, player);
+            const nextRent = calculateRent(tile, { ...prop, level: nextLevel }, player);
+            const levelNames = ['', 'Nhà Cấp 1', 'Nhà Phố 2 Tầng', 'Biệt Thự Cao Cấp', 'Khách Sạn 5 Sao'];
             const canAfford = player.money >= upgradeCost;
 
             document.getElementById('modal-header-badge').innerText = 'NÂNG CẤP CÔNG TRÌNH';
             document.getElementById('modal-header-badge').className = 'inline-block px-3 py-1 rounded-full text-xs font-extrabold uppercase text-white bg-purple-600 mb-2';
             document.getElementById('modal-title').innerText = `${tile.name} (Cấp ${prop.level})`;
-            document.getElementById('modal-desc').innerText = `Xây dựng ${levelNames[nextLevel]} để tăng vọt tiền thuê khi đối thủ bước vào!`;
+            document.getElementById('modal-desc').innerText = `Xây dựng ${levelNames[nextLevel]} để chém đẹp tiền thuê khi đối thủ bước vào!`;
 
             document.getElementById('modal-details').innerHTML = `
                 <div class="flex justify-between font-bold"><span>Chi phí nâng cấp:</span><span class="text-rose-600">${formatVND(upgradeCost)}</span></div>
@@ -1509,7 +2069,6 @@
             modal.classList.remove('hidden');
         }
 
-        // Xem thông tin bất kỳ ô nào khi người chơi bấm vào bàn cờ
         function openTileInfoModal(tile) {
             const modal = document.getElementById('action-modal');
             document.getElementById('modal-header-badge').innerText = 'THÔNG TIN Ô CỜ';
@@ -1521,17 +2080,17 @@
                 const owner = prop ? roomState.players.find(p => p.id === prop.ownerId) : null;
                 document.getElementById('modal-desc').innerText = owner
                     ? `Chủ sở hữu: ${owner.name} • Công trình Cấp ${prop.level} (Hệ số x${prop.multiplier || 1})`
-                    : 'Đất trống chưa có chủ sở hữu.';
+                    : `${tile.vibe || 'Đất trống chưa có chủ sở hữu.'}`;
                 document.getElementById('modal-details').innerHTML = `
                     <div class="flex justify-between"><span>Giá mua đất:</span><span class="font-bold">${formatVND(tile.price)}</span></div>
                     <div class="flex justify-between"><span>Thuê Cấp 1:</span><span class="font-bold">${formatVND(tile.rent)}</span></div>
                     <div class="flex justify-between"><span>Thuê Cấp 2 (Nhà phố):</span><span class="font-bold">${formatVND(tile.rent * 2.2)}</span></div>
-                    <div class="flex justify-between"><span>Thuê Cấp 3 (Biệt thự):</span><span class="font-bold">${formatVND(tile.rent * 4.0)}</span></div>
-                    <div class="flex justify-between text-purple-700"><span>Thuê Cấp 4 (Khách sạn 5★):</span><span class="font-extrabold">${formatVND(tile.rent * 6.5)}</span></div>
+                    <div class="flex justify-between"><span>Thuê Cấp 3 (Biệt thự):</span><span class="font-bold">${formatVND(tile.rent * 3.8)}</span></div>
+                    <div class="flex justify-between text-purple-700"><span>Thuê Cấp 4 (Khách sạn 5★):</span><span class="font-extrabold">${formatVND(tile.rent * 6.0)}</span></div>
                 `;
             } else {
-                document.getElementById('modal-desc').innerText = `Ô đặc biệt: ${tile.sub}`;
-                document.getElementById('modal-details').innerHTML = `<p class="text-slate-700 font-semibold">Khi dừng chân tại ô này, hiệu ứng đặc biệt của bản tiến hóa sẽ tự động kích hoạt!</p>`;
+                document.getElementById('modal-desc').innerText = `Ô chức năng đặc biệt: ${tile.sub}`;
+                document.getElementById('modal-details').innerHTML = `<p class="text-slate-700 font-semibold">Khi dừng chân tại ô này, hiệu ứng ngẫu nhiên hoặc đặc biệt sẽ tự động kích hoạt!</p>`;
             }
 
             const btns = document.getElementById('modal-buttons');
@@ -1544,13 +2103,11 @@
             let playersCopy = JSON.parse(JSON.stringify(updatedPlayers));
             let propsCopy = JSON.parse(JSON.stringify(updatedProps));
 
-            // Kiểm tra ai bị âm tiền -> Phá sản
             playersCopy.forEach(p => {
                 if (!p.bankrupt && p.money < 0) {
                     p.bankrupt = true;
                     p.money = 0;
-                    newLogs.push(`💀 ${p.name} đã cạn kiệt tài chính và PHÁ SẢN!`);
-                    // Thu hồi toàn bộ đất của người phá sản
+                    newLogs.push(`💀 ${p.name} đã sạch túi và chính thức PHÁ SẢN!`);
                     Object.keys(propsCopy).forEach(tid => {
                         if (propsCopy[tid].ownerId === p.id) delete propsCopy[tid];
                     });
@@ -1578,39 +2135,52 @@
             });
         }
 
-        // Chuyển sang lượt người chơi tiếp theo
+        // ==========================================
+        // 14. CHUYỂN LƯỢT & TRÍ TUỆ NHÂN TẠO BOT
+        // ==========================================
         document.getElementById('btn-end-turn').onclick = async () => {
             if (!roomState) return;
             const activePlayer = roomState.players[roomState.turnIndex];
-            if (activePlayer.id !== localPlayer.id && !activePlayer.isBot) return;
+            if (!isCurrentTurnControllable(activePlayer) && !activePlayer.isBot) return;
 
-            const totalPlayers = roomState.players.length;
+            let updatedPlayers = JSON.parse(JSON.stringify(roomState.players));
+            // Giảm hồi chiêu kỹ năng của người vừa kết thúc lượt
+            if (updatedPlayers[roomState.turnIndex].skillCooldown > 0) {
+                updatedPlayers[roomState.turnIndex].skillCooldown -= 1;
+            }
+
+            const totalPlayers = updatedPlayers.length;
             let nextIndex = (roomState.turnIndex + 1) % totalPlayers;
-            // Bỏ qua người đã phá sản
             let guard = 0;
-            while (roomState.players[nextIndex].bankrupt && guard < totalPlayers) {
+            while (updatedPlayers[nextIndex].bankrupt && guard < totalPlayers) {
                 nextIndex = (nextIndex + 1) % totalPlayers;
                 guard++;
             }
 
-            const nextPlayer = roomState.players[nextIndex];
+            const nextPlayer = updatedPlayers[nextIndex];
             await syncRoomUpdate({
+                players: updatedPlayers,
                 turnIndex: nextIndex,
                 turnPhase: 'roll',
                 lastEvent: `👉 Đến lượt của ${nextPlayer.name}! Hãy tung xúc xắc.`
             });
 
-            // Nếu người tiếp theo là Bot -> Tự động đi lượt của Bot
             if (nextPlayer.isBot && roomState.status === 'playing') {
-                setTimeout(() => runBotTurn(), 900);
+                setTimeout(() => runBotTurn(), 800);
             }
         };
 
-        // Tự động điều khiển Bot khi chơi chế độ Offline
         async function runBotTurn() {
             if (!roomState || roomState.status !== 'playing') return;
-            const bot = roomState.players[roomState.turnIndex];
+            const botIdx = roomState.turnIndex;
+            const bot = roomState.players[botIdx];
             if (!bot || !bot.isBot) return;
+
+            // Bot thông minh: Nếu kỹ năng sẵn sàng -> có 75% tỉ lệ kích hoạt chiêu!
+            if ((bot.skillCooldown || 0) === 0 && Math.random() < 0.75) {
+                await executeCharacterSkill(botIdx);
+                await new Promise(r => setTimeout(r, 650));
+            }
 
             isAnimatingMove = true;
             playSound('dice');
@@ -1620,19 +2190,25 @@
             const isDouble = (d1 === d2);
 
             let updatedPlayers = JSON.parse(JSON.stringify(roomState.players));
-            let bPlayer = updatedPlayers[roomState.turnIndex];
+            let bPlayer = updatedPlayers[botIdx];
             let newLogs = [...roomState.logs];
 
             if (bPlayer.jailTurns > 0) {
                 if (isDouble) {
                     bPlayer.jailTurns = 0;
-                    newLogs.push(`🎉 ${bPlayer.name} tung đôi (${d1}-${d2}) ra tù!`);
+                    newLogs.push(`🎉 ${bPlayer.name} tung đôi (${d1}-${d2}) vượt ngục!`);
                 } else {
                     bPlayer.jailTurns -= 1;
-                    const msg = `⛓️ ${bPlayer.name} vẫn ở trong tù.`;
+                    const msg = `⛓️ ${bPlayer.name} vẫn đang ngồi đếm kiến trong tù.`;
                     isAnimatingMove = false;
-                    await syncRoomUpdate({ dice: [d1, d2], players: updatedPlayers, turnPhase: 'end', lastEvent: msg, logs: [...newLogs, msg].slice(-25) });
-                    setTimeout(() => document.getElementById('btn-end-turn').click(), 800);
+                    await syncRoomUpdate({
+                        dice: [d1, d2],
+                        players: updatedPlayers,
+                        turnPhase: 'end',
+                        lastEvent: msg,
+                        logs: [...newLogs, msg].slice(-25)
+                    });
+                    setTimeout(() => document.getElementById('btn-end-turn').click(), 700);
                     return;
                 }
             }
@@ -1643,12 +2219,15 @@
                 currentPos = (currentPos + 1) % BOARD_TILES.length;
                 if (currentPos === 0) passedStart = true;
                 bPlayer.pos = currentPos;
-                roomState.players[roomState.turnIndex].pos = currentPos;
-                renderGameScreen(roomState);
-                await new Promise(r => setTimeout(r, 150));
+                roomState.players[botIdx].pos = currentPos;
+                renderGameScreen();
+                await new Promise(r => setTimeout(r, 130));
             }
-            if (passedStart) bPlayer.money += 40000;
-            newLogs.push(`🤖 ${bPlayer.name} tung ${totalSteps} bước tới ${BOARD_TILES[currentPos].name}.`);
+
+            if (passedStart) {
+                bPlayer.money += (bPlayer.charId === 'doraemon' || bPlayer.charId === 'shizuka') ? 55000 : 40000;
+            }
+            newLogs.push(`🤖 ${bPlayer.name} tung (${d1}+${d2}=${totalSteps}) tới ${BOARD_TILES[currentPos].name}.`);
 
             await syncRoomUpdate({
                 dice: [d1, d2],
@@ -1659,38 +2238,13 @@
             });
 
             isAnimatingMove = false;
-            const tile = BOARD_TILES[currentPos];
-            let propsCopy = JSON.parse(JSON.stringify(roomState.properties || {}));
+            await handleTileLanding(BOARD_TILES[currentPos], true);
 
-            // Bot tự động mua đất hoặc nâng cấp nếu đủ tiền
-            if (tile.type === 'land') {
-                const prop = propsCopy[tile.id];
-                if (!prop && bPlayer.money >= tile.price) {
-                    bPlayer.money -= tile.price;
-                    propsCopy[tile.id] = { ownerId: bPlayer.id, level: 1, multiplier: 1 };
-                    const msg = `🤖 ${bPlayer.name} đã mua ${tile.name} (${formatShortVND(tile.price)})!`;
-                    await finalizeActionAndCheckBankrupt(updatedPlayers, propsCopy, msg, [...newLogs, msg]);
-                    setTimeout(() => document.getElementById('btn-end-turn').click(), 900);
-                    return;
-                } else if (prop && prop.ownerId === bPlayer.id && prop.level < 4) {
-                    const cost = calculateUpgradeCost(tile, prop.level);
-                    if (bPlayer.money >= cost) {
-                        bPlayer.money -= cost;
-                        propsCopy[tile.id].level += 1;
-                        const msg = `🤖 ${bPlayer.name} nâng cấp ${tile.name} lên Cấp ${propsCopy[tile.id].level}!`;
-                        await finalizeActionAndCheckBankrupt(updatedPlayers, propsCopy, msg, [...newLogs, msg]);
-                        setTimeout(() => document.getElementById('btn-end-turn').click(), 900);
-                        return;
-                    }
-                }
-            }
-
-            await handleTileLanding(tile);
             setTimeout(() => {
-                if (roomState && roomState.status === 'playing') {
+                if (roomState && roomState.status === 'playing' && roomState.turnIndex === botIdx) {
                     document.getElementById('btn-end-turn').click();
                 }
-            }, 900);
+            }, 850);
         }
 
         document.getElementById('btn-quit-game').onclick = () => {
@@ -1698,7 +2252,7 @@
         };
 
         // ==========================================
-        // 13. KHỞI CHẠY ỨNG DỤNG
+        // 15. KHỞI CHẠY ỨNG DỤNG
         // ==========================================
         window.onload = async () => {
             renderCharacterSelection();
