@@ -1079,8 +1079,7 @@
                 }
             } else if (onlineMode === 'cloud-host') {
                 broadcastCloudState();
-                if (roomState.status === 'waiting') renderWaitingRoom();
-                else renderGameScreen();
+                applyIncomingRoomState(roomState);
             } else if (onlineMode === 'cloud-guest') {
                 const packet = { type: 'PATCH', senderId: localPlayer.id, patch };
                 if (localBroadcast) {
@@ -1089,9 +1088,9 @@
                 if (mqttClient && mqttClient.connected && currentRoomId) {
                     mqttClient.publish(`cotyphu-woad-v2/rooms/${currentRoomId}/action`, JSON.stringify(packet), { qos: 1 });
                 }
-                renderGameScreen();
+                applyIncomingRoomState(roomState);
             } else {
-                renderGameScreen();
+                applyIncomingRoomState(roomState);
             }
         }
 
@@ -1278,10 +1277,15 @@
                                 }
                                 broadcastCloudState();
                             } else if (msg.type === 'PATCH' && msg.patch) {
+                                const prevTurnIdx = roomState.turnIndex;
+                                const prevPhase = roomState.turnPhase;
                                 Object.assign(roomState, msg.patch);
                                 broadcastCloudState();
-                                if (roomState.status === 'waiting') renderWaitingRoom();
-                                else renderGameScreen();
+                                applyIncomingRoomState(roomState);
+                                const curP = roomState.players[roomState.turnIndex];
+                                if (roomState.status === 'playing' && roomState.turnPhase === 'roll' && curP && curP.isBot && (prevTurnIdx !== roomState.turnIndex || prevPhase !== 'roll')) {
+                                    setTimeout(() => runBotTurn(), 800);
+                                }
                             } else if (msg.type === 'REACTION') {
                                 renderFloatingReaction(msg.name, msg.text);
                             }
@@ -1502,6 +1506,14 @@
                                         currentRoomId = code;
                                         showToast(`Đã vào phòng ${code} thành công!`, "success");
                                         resolve();
+                                    }
+                                    if (msg.state.status === 'waiting' && Array.isArray(msg.state.players) && !msg.state.players.some(p => p.id === localPlayer.id)) {
+                                        if (mqttClient && mqttClient.connected) {
+                                            mqttClient.publish(`cotyphu-woad-v2/rooms/${code}/action`, JSON.stringify(joinPacket), { qos: 1 });
+                                        }
+                                        if (localBroadcast) {
+                                            try { localBroadcast.postMessage(joinPacket); } catch (_) {}
+                                        }
                                     }
                                     applyIncomingRoomState(msg.state);
                                 } else if (msg.type === 'REACTION' && msg.senderId !== localPlayer.id) {
@@ -2539,7 +2551,7 @@
                 lastEvent: `👉 Đến lượt của ${nextPlayer.name}! Hãy tung xúc xắc.`
             });
 
-            if (nextPlayer.isBot && roomState.status === 'playing') {
+            if (nextPlayer.isBot && roomState.status === 'playing' && onlineMode !== 'cloud-guest') {
                 setTimeout(() => runBotTurn(), 800);
             }
         };
