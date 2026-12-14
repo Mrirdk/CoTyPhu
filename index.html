@@ -10,8 +10,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
     <!-- Tone.js cho hiệu ứng âm thanh tổng hợp (không dùng URL ngoài) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
-    <!-- PeerJS cho kết nối phòng Online trực tiếp trên Web/Vercel -->
-    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <!-- MQTT over WebSocket cho đồng bộ phòng Online siêu ổn định trên Web/Vercel/4G -->
+    <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
     <style>
         body {
             font-family: 'Nunito', sans-serif;
@@ -140,6 +140,9 @@
 
             <!-- Nhập tên người chơi -->
             <div class="mb-4">
+                <div id="invite-banner" class="hidden mb-3 bg-amber-100 border-2 border-amber-400 text-amber-900 px-3.5 py-2 rounded-2xl text-xs sm:text-sm font-extrabold flex items-center justify-between">
+                    <span>🎟️ Bạn được mời vào phòng <span id="invite-room-code" class="font-cartoon text-base text-blue-700">----</span>! Nhập tên để vào ngay.</span>
+                </div>
                 <label class="block text-slate-700 font-extrabold mb-1.5 text-xs sm:text-sm uppercase tracking-wide">Tên hiển thị của bạn:</label>
                 <input type="text" id="input-player-name" maxlength="16" placeholder="Nhập tên (VD: Nobita Báo Thủ, Chaien Ca Sĩ)..." 
                     class="w-full px-4 py-3 rounded-2xl border-2 border-blue-300 focus:border-blue-600 focus:outline-none text-base sm:text-lg font-bold text-slate-800 bg-blue-50/50 transition">
@@ -254,16 +257,19 @@
                 <div class="bg-indigo-900 text-white p-4 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-3 mb-5 shadow-inner">
                     <div>
                         <span class="text-indigo-300 text-xs font-bold uppercase block">Mã ID Phòng Của Bạn:</span>
-                        <div class="flex items-center gap-2">
+                        <div class="flex flex-wrap items-center gap-2 mt-0.5">
                             <span id="display-room-id" class="font-cartoon text-3xl sm:text-4xl text-amber-400 tracking-widest">----</span>
                             <button id="btn-copy-room" class="bg-indigo-700 hover:bg-indigo-600 text-xs font-bold px-3 py-1.5 rounded-lg border border-indigo-500 transition">
-                                📋 Sao chép ID
+                                📋 Mã ID
+                            </button>
+                            <button id="btn-copy-link" class="bg-emerald-600 hover:bg-emerald-500 text-xs font-bold px-3 py-1.5 rounded-lg border border-emerald-400 transition">
+                                🔗 Link Mời
                             </button>
                         </div>
                     </div>
                     <div class="text-center sm:text-right">
-                        <span class="inline-block bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-3 py-1 rounded-full text-xs font-bold">
-                            ● Bản đồ ngẫu nhiên đã sẵn sàng
+                        <span id="waiting-net-status" class="inline-block bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-3 py-1 rounded-full text-xs font-bold">
+                            ● Đang kết nối máy chủ phòng...
                         </span>
                         <p class="text-xs text-indigo-200 mt-1">Vốn khởi đầu: 200.000đ / người</p>
                     </div>
@@ -271,7 +277,12 @@
 
                 <!-- Danh sách người chơi trong phòng -->
                 <div class="mb-6">
-                    <h4 class="text-sm font-bold text-slate-600 uppercase mb-3">Danh sách người chơi trong phòng (<span id="room-player-count">1</span>/4):</h4>
+                    <div class="flex items-center justify-between mb-3">
+                        <h4 class="text-sm font-bold text-slate-600 uppercase">Người chơi trong phòng (<span id="room-player-count">1</span>/4):</h4>
+                        <button id="btn-add-room-bot" class="hidden bg-purple-600 hover:bg-purple-700 text-white text-xs font-extrabold px-3 py-1.5 rounded-xl shadow transition">
+                            🤖 + Thêm Bot
+                        </button>
+                    </div>
                     <div id="waiting-players-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                         <!-- Render danh sách người chơi -->
                     </div>
@@ -437,13 +448,13 @@
         <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-4 border-blue-500">
             <h3 class="font-cartoon text-2xl text-slate-800 mb-1">⚙️ Cấu Hình Máy Chủ Firebase</h3>
             <p class="text-xs text-slate-600 font-semibold mb-3">
-                Mặc định game đã hỗ trợ <b>Online P2P tự động</b> trên Vercel. Nếu bạn muốn dùng Firestore riêng, hãy dán <code class="bg-slate-100 px-1 rounded">firebaseConfig</code> vào đây:
+                Game đã tích hợp sẵn <b>Online Cloud tự động</b> (không cần cài đặt). Nếu bạn muốn dùng Firestore riêng, hãy dán toàn bộ đoạn <code class="bg-slate-100 px-1 rounded">firebaseConfig</code> từ Firebase Console vào đây:
             </p>
-            <textarea id="input-fb-config" rows="6" placeholder='{"apiKey": "...", "authDomain": "...", "projectId": "..."}'
+            <textarea id="input-fb-config" rows="6" placeholder='const firebaseConfig = { apiKey: "...", authDomain: "...", projectId: "..." };'
                 class="w-full p-3 rounded-2xl border-2 border-slate-300 focus:border-blue-600 focus:outline-none text-xs font-mono bg-slate-50 mb-4"></textarea>
             <div class="flex gap-2">
                 <button id="btn-clear-fb-config" class="btn-cartoon px-3 py-2.5 bg-slate-200 text-slate-700 font-cartoon text-sm rounded-xl border-b-4 border-slate-400">
-                    MẶC ĐỊNH P2P
+                    MẶC ĐỊNH CLOUD
                 </button>
                 <button id="btn-save-fb-config" class="btn-cartoon flex-1 bg-blue-600 text-white font-cartoon text-sm py-2.5 rounded-xl border-b-4 border-blue-900">
                     LƯU & KẾT NỐI
@@ -506,28 +517,35 @@
         }
 
         // ==========================================
-        // 2. KẾT NỐI ONLINE (FIREBASE + P2P PEERJS TỰ ĐỘNG)
+        // 2. KẾT NỐI ONLINE (FIREBASE + MQTT CLOUD WSS + BROADCASTCHANNEL)
         // ==========================================
         let db = null;
         let currentUser = null;
         let unsubscribeRoom = null;
-        let onlineMode = 'offline'; // 'firebase' | 'peer-host' | 'peer-guest' | 'offline'
-        let peerInstance = null;
-        let peerConnections = [];
-        let hostConn = null;
+        let onlineMode = 'offline'; // 'firebase' | 'cloud-host' | 'cloud-guest' | 'offline'
+        let mqttClient = null;
+        let localBroadcast = null;
         let renderedBoardSignature = '';
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'cartoon-monopoly-evolution';
+        const MQTT_BROKERS = [
+            'wss://broker.emqx.io:8084/mqtt',
+            'wss://broker.hivemq.com:8884/mqtt'
+        ];
 
         function parseFirebaseConfigInput(raw) {
             if (!raw) return null;
             try {
                 return JSON.parse(raw);
             } catch (_) {
-                const cleaned = raw
-                    .replace(/const\s+\w+\s*=\s*/, '')
-                    .replace(/;+\s*$/, '')
+                // Trích xuất khối { ... } ngay cả khi người dùng dán cả đoạn code SDK từ Firebase Console
+                const match = raw.match(/\{[\s\S]*\}/);
+                if (!match) return null;
+                const cleaned = match[0]
+                    .replace(/\/\/.*$/gm, '')
+                    .replace(/\/\*[\s\S]*?\*\//g, '')
                     .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
-                    .replace(/'/g, '"');
+                    .replace(/'/g, '"')
+                    .replace(/,\s*([}\]])/g, '$1');
                 return JSON.parse(cleaned);
             }
         }
@@ -539,7 +557,7 @@
                 const savedConfig = localStorage.getItem('cotyphu_firebase_config');
                 const rawConfig = (typeof __firebase_config !== 'undefined' && __firebase_config) ? __firebase_config : savedConfig;
                 if (!rawConfig) {
-                    throw new Error("Use P2P Online");
+                    throw new Error("Use Cloud WSS");
                 }
                 const firebaseConfig = parseFirebaseConfigInput(rawConfig);
                 if (!firebaseConfig || !firebaseConfig.projectId) {
@@ -563,39 +581,93 @@
                 db = null;
                 currentUser = null;
                 dot.className = "w-2.5 h-2.5 rounded-full bg-emerald-500";
-                text.innerText = "Online P2P sẵn sàng! Tạo phòng & mời bạn bè ngay.";
+                text.innerText = "Online Cloud sẵn sàng! Tạo phòng & gửi mã cho bạn bè ngay.";
             }
         }
 
-        function cleanupPeerNetwork() {
-            if (peerConnections.length > 0) {
-                peerConnections.forEach(c => { try { c.close(); } catch (_) {} });
-                peerConnections = [];
+        function cleanupCloudNetwork() {
+            if (mqttClient) {
+                try { mqttClient.end(true); } catch (_) {}
+                mqttClient = null;
             }
-            if (hostConn) {
-                try { hostConn.close(); } catch (_) {}
-                hostConn = null;
-            }
-            if (peerInstance) {
-                try { peerInstance.destroy(); } catch (_) {}
-                peerInstance = null;
+            if (localBroadcast) {
+                try { localBroadcast.close(); } catch (_) {}
+                localBroadcast = null;
             }
         }
 
-        function broadcastPeerState() {
-            if (onlineMode !== 'peer-host' || !roomState) return;
-            peerConnections.forEach(conn => {
-                if (conn && conn.open) {
-                    try {
-                        conn.send({ type: 'STATE', state: roomState });
-                    } catch (e) {
-                        console.warn("Lỗi gửi đồng bộ tới khách:", e);
-                    }
+        function connectCloudBroker(roomCode, onConnected, onMessage) {
+            cleanupCloudNetwork();
+
+            // Kênh đồng bộ tức thì nếu mở nhiều tab trên cùng trình duyệt
+            if (typeof BroadcastChannel !== 'undefined') {
+                localBroadcast = new BroadcastChannel('cotyphu_room_' + roomCode);
+                localBroadcast.onmessage = (ev) => {
+                    if (ev && ev.data) onMessage(ev.data);
+                };
+            }
+
+            if (typeof mqtt === 'undefined') {
+                return null;
+            }
+
+            let brokerIndex = 0;
+            const client = mqtt.connect(MQTT_BROKERS[brokerIndex], {
+                clientId: 'ctp_' + localPlayer.id + '_' + Math.random().toString(36).slice(2, 6),
+                clean: true,
+                connectTimeout: 5000,
+                reconnectPeriod: 2000,
+                keepalive: 30
+            });
+
+            client.on('connect', () => {
+                const badge = document.getElementById('waiting-net-status');
+                if (badge) {
+                    badge.className = 'inline-block bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 px-3 py-1 rounded-full text-xs font-bold';
+                    badge.innerText = '● Online Cloud đã kết nối';
+                }
+                if (onConnected) onConnected(client);
+            });
+
+            client.on('message', (topic, payload) => {
+                try {
+                    const str = payload.toString();
+                    if (!str) return;
+                    const msg = JSON.parse(str);
+                    onMessage(msg);
+                } catch (e) {
+                    console.warn("Lỗi giải mã tin nhắn phòng:", e);
                 }
             });
+
+            client.on('error', () => {
+                brokerIndex = (brokerIndex + 1) % MQTT_BROKERS.length;
+                if (client.options) {
+                    client.options.servers = undefined;
+                }
+            });
+
+            mqttClient = client;
+            return client;
+        }
+
+        function broadcastCloudState() {
+            if (onlineMode !== 'cloud-host' || !roomState || !currentRoomId) return;
+            const packet = { type: 'STATE', state: roomState, ts: Date.now() };
+            if (localBroadcast) {
+                try { localBroadcast.postMessage(packet); } catch (_) {}
+            }
+            if (mqttClient && mqttClient.connected) {
+                try {
+                    mqttClient.publish(`cotyphu-woad-v2/rooms/${currentRoomId}/state`, JSON.stringify(packet), { qos: 1, retain: true });
+                } catch (e) {
+                    console.warn("Lỗi đồng bộ Cloud:", e);
+                }
+            }
         }
 
         function applyIncomingRoomState(incomingState) {
+            if (!incomingState) return;
             roomState = incomingState;
             if (roomState.boardTiles && Array.isArray(roomState.boardTiles) && roomState.boardTiles.length === 24) {
                 const sig = roomState.roomId + '_' + roomState.boardTiles.map(t => t.name).join('|');
@@ -626,21 +698,26 @@
                 showToast("Vui lòng dán cấu hình Firebase JSON!", "warn");
                 return;
             }
-            const parsed = parseFirebaseConfigInput(val);
+            let parsed = null;
+            try {
+                parsed = parseFirebaseConfigInput(val);
+            } catch (_) {
+                parsed = null;
+            }
             if (!parsed || !parsed.projectId) {
-                showToast("Cấu hình không hợp lệ, thiếu projectId!", "error");
+                showToast("Không đọc được projectId! Hãy copy đúng đoạn firebaseConfig = { ... }", "error");
                 return;
             }
             localStorage.setItem('cotyphu_firebase_config', JSON.stringify(parsed));
             document.getElementById('fb-config-modal').classList.add('hidden');
-            showToast("Đã lưu cấu hình! Đang tải lại kết nối...", "success");
+            showToast("Đã lưu cấu hình Firebase! Đang tải lại kết nối...", "success");
             setTimeout(() => location.reload(), 600);
         };
 
         document.getElementById('btn-clear-fb-config').onclick = () => {
             localStorage.removeItem('cotyphu_firebase_config');
             document.getElementById('fb-config-modal').classList.add('hidden');
-            showToast("Đã chuyển về chế độ Online P2P mặc định!", "info");
+            showToast("Đã chuyển về chế độ Online Cloud mặc định!", "info");
             setTimeout(() => location.reload(), 600);
         };
 
@@ -980,16 +1057,16 @@
 
         window.sendFunnyReaction = function(text) {
             renderFloatingReaction(localPlayer.name, text);
-            if (onlineMode === 'peer-host') {
-                peerConnections.forEach(c => {
-                    if (c && c.open) c.send({ type: 'REACTION', name: localPlayer.name, text });
-                });
-            } else if (onlineMode === 'peer-guest' && hostConn && hostConn.open) {
-                hostConn.send({ type: 'REACTION', name: localPlayer.name, text });
+            const packet = { type: 'REACTION', senderId: localPlayer.id, name: localPlayer.name, text };
+            if (localBroadcast) {
+                try { localBroadcast.postMessage(packet); } catch (_) {}
+            }
+            if (mqttClient && mqttClient.connected && currentRoomId) {
+                mqttClient.publish(`cotyphu-woad-v2/rooms/${currentRoomId}/action`, JSON.stringify(packet), { qos: 0 });
             }
         };
 
-        // Đồng bộ trạng thái phòng (Firebase / PeerJS Host-Guest / Local)
+        // Đồng bộ trạng thái phòng (Firebase / Cloud Host-Guest / Local)
         async function syncRoomUpdate(patch) {
             if (!roomState) return;
             Object.assign(roomState, patch);
@@ -1000,13 +1077,17 @@
                 } catch (e) {
                     console.error("Lỗi cập nhật Firestore:", e);
                 }
-            } else if (onlineMode === 'peer-host') {
-                broadcastPeerState();
+            } else if (onlineMode === 'cloud-host') {
+                broadcastCloudState();
                 if (roomState.status === 'waiting') renderWaitingRoom();
                 else renderGameScreen();
-            } else if (onlineMode === 'peer-guest') {
-                if (hostConn && hostConn.open) {
-                    hostConn.send({ type: 'PATCH', patch });
+            } else if (onlineMode === 'cloud-guest') {
+                const packet = { type: 'PATCH', senderId: localPlayer.id, patch };
+                if (localBroadcast) {
+                    try { localBroadcast.postMessage(packet); } catch (_) {}
+                }
+                if (mqttClient && mqttClient.connected && currentRoomId) {
+                    mqttClient.publish(`cotyphu-woad-v2/rooms/${currentRoomId}/action`, JSON.stringify(packet), { qos: 1 });
                 }
                 renderGameScreen();
             } else {
@@ -1104,6 +1185,12 @@
             document.getElementById('screen-login').classList.add('hidden');
             document.getElementById('screen-lobby').classList.remove('hidden');
             playSound('buy');
+
+            // Nếu mở từ link mời (?room=XXXX) -> tự động tham gia phòng luôn
+            const invitedCode = document.getElementById('input-room-id').value.trim().toUpperCase();
+            if (invitedCode.length >= 4) {
+                setTimeout(() => document.getElementById('btn-join-room').click(), 250);
+            }
         };
 
         document.getElementById('btn-back-login').onclick = () => {
@@ -1118,7 +1205,7 @@
             return code;
         }
 
-        // Tạo phòng mới (Ưu tiên Firebase nếu có, mặc định dùng PeerJS Online P2P)
+        // Tạo phòng mới (Mở phòng ngay lập tức + đồng bộ Online Cloud / Firebase)
         document.getElementById('btn-create-room').onclick = async () => {
             initAudio();
             const btnCreate = document.getElementById('btn-create-room');
@@ -1165,72 +1252,43 @@
                     await setDoc(roomRef, initialRoomData);
                     onlineMode = 'firebase';
                     subscribeToRoom(roomCode);
-                    showToast(`Đã tạo phòng Online ${roomCode}! Gửi mã cho bạn bè.`, "success");
+                    showToast(`Đã tạo phòng Online ${roomCode}! Gửi mã hoặc link mời cho bạn bè.`, "success");
                 } else {
-                    if (typeof Peer === 'undefined') {
-                        throw new Error("Thư viện kết nối P2P chưa tải xong, vui lòng thử lại!");
-                    }
-                    cleanupPeerNetwork();
-                    await new Promise((resolve, reject) => {
-                        const peer = new Peer('cotyphu-woad-' + roomCode, { debug: 0 });
-                        const timeout = setTimeout(() => {
-                            peer.destroy();
-                            reject(new Error("Kết nối máy chủ P2P quá thời gian, hãy bấm Tạo Phòng lại!"));
-                        }, 8000);
+                    onlineMode = 'cloud-host';
+                    currentRoomId = roomCode;
+                    roomState = initialRoomData;
+                    renderWaitingRoom();
 
-                        peer.on('open', () => {
-                            clearTimeout(timeout);
-                            peerInstance = peer;
-                            onlineMode = 'peer-host';
-                            currentRoomId = roomCode;
-                            roomState = initialRoomData;
-                            renderWaitingRoom();
-                            showToast(`Đã tạo phòng Online ${roomCode}! Gửi mã ID cho bạn bè vào chơi.`, "success");
-                            resolve();
-                        });
-
-                        peer.on('connection', (conn) => {
-                            peerConnections.push(conn);
-                            conn.on('data', (msg) => {
-                                if (!msg || typeof msg !== 'object') return;
-                                if (msg.type === 'JOIN' && msg.player) {
-                                    if (roomState.status !== 'waiting') {
-                                        conn.send({ type: 'ERROR', message: 'Phòng này đã bắt đầu ván chơi!' });
-                                        return;
-                                    }
-                                    if (roomState.players.length >= 4 && !roomState.players.some(p => p.id === msg.player.id)) {
-                                        conn.send({ type: 'ERROR', message: 'Phòng đã đủ tối đa 4 người chơi!' });
-                                        return;
-                                    }
-                                    if (!roomState.players.some(p => p.id === msg.player.id)) {
-                                        roomState.players.push(msg.player);
-                                        roomState.logs.push(`👋 ${msg.player.name} đã tham gia phòng!`);
-                                        showToast(`${msg.player.name} vừa vào phòng!`, "info");
-                                    }
+                    connectCloudBroker(
+                        roomCode,
+                        (client) => {
+                            client.subscribe(`cotyphu-woad-v2/rooms/${roomCode}/action`, { qos: 1 });
+                            broadcastCloudState();
+                        },
+                        (msg) => {
+                            if (!msg || typeof msg !== 'object' || msg.senderId === localPlayer.id) return;
+                            if (msg.type === 'JOIN' && msg.player) {
+                                if (roomState.status !== 'waiting') return;
+                                if (roomState.players.length >= 4 && !roomState.players.some(p => p.id === msg.player.id)) return;
+                                if (!roomState.players.some(p => p.id === msg.player.id)) {
+                                    roomState.players.push(msg.player);
+                                    roomState.logs.push(`👋 ${msg.player.name} đã tham gia phòng!`);
+                                    showToast(`${msg.player.name} vừa vào phòng!`, "info");
                                     renderWaitingRoom();
-                                    broadcastPeerState();
-                                } else if (msg.type === 'PATCH' && msg.patch) {
-                                    Object.assign(roomState, msg.patch);
-                                    broadcastPeerState();
-                                    if (roomState.status === 'waiting') renderWaitingRoom();
-                                    else renderGameScreen();
-                                } else if (msg.type === 'REACTION') {
-                                    renderFloatingReaction(msg.name, msg.text);
-                                    peerConnections.forEach(c => {
-                                        if (c !== conn && c.open) c.send(msg);
-                                    });
                                 }
-                            });
-                            conn.on('close', () => {
-                                peerConnections = peerConnections.filter(c => c !== conn);
-                            });
-                        });
+                                broadcastCloudState();
+                            } else if (msg.type === 'PATCH' && msg.patch) {
+                                Object.assign(roomState, msg.patch);
+                                broadcastCloudState();
+                                if (roomState.status === 'waiting') renderWaitingRoom();
+                                else renderGameScreen();
+                            } else if (msg.type === 'REACTION') {
+                                renderFloatingReaction(msg.name, msg.text);
+                            }
+                        }
+                    );
 
-                        peer.on('error', (err) => {
-                            clearTimeout(timeout);
-                            reject(new Error(err.type === 'unavailable-id' ? 'Mã phòng bị trùng, bấm Tạo Phòng lại nhé!' : 'Lỗi kết nối P2P: ' + err.type));
-                        });
-                    });
+                    showToast(`Đã tạo phòng ${roomCode}! Gửi mã ID hoặc bấm "Link Mời" cho bạn bè.`, "success");
                 }
             } catch (e) {
                 console.error("Lỗi tạo phòng:", e);
@@ -1244,7 +1302,7 @@
         // Chế độ Đấu với 3 Bot siêu lầy
         document.getElementById('btn-play-offline').onclick = () => {
             initAudio();
-            cleanupPeerNetwork();
+            cleanupCloudNetwork();
             onlineMode = 'offline';
             isPassAndPlay = false;
             currentRoomId = 'BOT-4P';
@@ -1302,7 +1360,7 @@
         // Chế độ 2 Người Chơi Cùng Máy (Pass & Play)
         document.getElementById('btn-play-passplay').onclick = () => {
             initAudio();
-            cleanupPeerNetwork();
+            cleanupCloudNetwork();
             onlineMode = 'offline';
             isPassAndPlay = true;
             currentRoomId = 'LOCAL-2P';
@@ -1323,12 +1381,12 @@
                 dice: [1, 1],
                 mapTheme: theme,
                 boardTiles: newBoard,
-                lastEvent: `Chế độ 2 Người Cùng Máy tại "${theme}"! Vốn 200.000đ.`,
-                logs: [`👥 Trận đấu 1vs1 cùng máy bắt đầu! Mỗi bên 200.000đ.`],
+                lastEvent: `Chế độ 2 Người Cùng Máy tại "${theme}"! Lượt của ${localPlayer.name}.`,
+                logs: [`👥 Chế độ 2 Người Chơi Cùng Máy bắt đầu tại "${theme}"! Vốn 200.000đ mỗi bên.`],
                 players: [
                     {
                         id: localPlayer.id,
-                        name: localPlayer.name,
+                        name: localPlayer.name + ' (P1)',
                         charId: localPlayer.charId,
                         money: 200000,
                         pos: 0,
@@ -1354,10 +1412,10 @@
             document.getElementById('screen-lobby').classList.add('hidden');
             document.getElementById('screen-game').classList.remove('hidden');
             renderGameScreen();
-            showToast("Chế độ 2 Người Chơi Cùng Máy đã sẵn sàng!", "success");
+            showToast(`Đã bắt đầu ván 2 Người Cùng Máy: ${theme}!`, "success");
         };
 
-        // Tham gia phòng Online bằng ID (Firebase hoặc PeerJS P2P)
+        // Tham gia phòng Online bằng ID (Firebase hoặc MQTT Cloud WSS)
         document.getElementById('btn-join-room').onclick = async () => {
             initAudio();
             const code = document.getElementById('input-room-id').value.trim().toUpperCase();
@@ -1410,54 +1468,50 @@
                     subscribeToRoom(code);
                     showToast(`Đã vào phòng ${code} thành công!`, "success");
                 } else {
-                    if (typeof Peer === 'undefined') {
-                        throw new Error("Thư viện kết nối P2P chưa tải xong!");
+                    if (typeof mqtt === 'undefined') {
+                        throw new Error("Thư viện mạng chưa tải xong, vui lòng thử lại!");
                     }
-                    cleanupPeerNetwork();
                     await new Promise((resolve, reject) => {
-                        const peer = new Peer({ debug: 0 });
+                        let joined = false;
+                        const joinPacket = { type: 'JOIN', senderId: localPlayer.id, player: playerPayload };
+
                         const timeout = setTimeout(() => {
-                            peer.destroy();
-                            reject(new Error(`Không tìm thấy phòng "${code}" hoặc chủ phòng đã thoát!`));
-                        }, 8000);
+                            if (!joined) {
+                                cleanupCloudNetwork();
+                                reject(new Error(`Không tìm thấy phòng "${code}"! Hãy kiểm tra lại mã phòng với chủ phòng.`));
+                            }
+                        }, 7500);
 
-                        peer.on('open', () => {
-                            const conn = peer.connect('cotyphu-woad-' + code, { reliable: true });
-                            conn.on('open', () => {
-                                clearTimeout(timeout);
-                                peerInstance = peer;
-                                hostConn = conn;
-                                onlineMode = 'peer-guest';
-                                currentRoomId = code;
-                                conn.send({ type: 'JOIN', player: playerPayload });
-                                showToast(`Đã kết nối vào phòng ${code}!`, "success");
-                                resolve();
-                            });
-
-                            conn.on('data', (msg) => {
+                        connectCloudBroker(
+                            code,
+                            (client) => {
+                                client.subscribe(`cotyphu-woad-v2/rooms/${code}/state`, { qos: 1 });
+                                client.subscribe(`cotyphu-woad-v2/rooms/${code}/action`, { qos: 0 });
+                                client.publish(`cotyphu-woad-v2/rooms/${code}/action`, JSON.stringify(joinPacket), { qos: 1 });
+                                if (localBroadcast) {
+                                    try { localBroadcast.postMessage(joinPacket); } catch (_) {}
+                                }
+                            },
+                            (msg) => {
                                 if (!msg || typeof msg !== 'object') return;
                                 if (msg.type === 'STATE' && msg.state) {
+                                    if (!joined) {
+                                        joined = true;
+                                        clearTimeout(timeout);
+                                        onlineMode = 'cloud-guest';
+                                        currentRoomId = code;
+                                        showToast(`Đã vào phòng ${code} thành công!`, "success");
+                                        resolve();
+                                    }
                                     applyIncomingRoomState(msg.state);
-                                } else if (msg.type === 'REACTION') {
+                                } else if (msg.type === 'REACTION' && msg.senderId !== localPlayer.id) {
                                     renderFloatingReaction(msg.name, msg.text);
-                                } else if (msg.type === 'ERROR') {
-                                    showToast(msg.message || "Không thể vào phòng!", "error");
-                                    cleanupPeerNetwork();
                                 } else if (msg.type === 'ROOM_CLOSED') {
                                     showToast("Chủ phòng đã đóng phòng!", "error");
                                     setTimeout(() => location.reload(), 1200);
                                 }
-                            });
-
-                            conn.on('close', () => {
-                                showToast("Mất kết nối với chủ phòng!", "error");
-                            });
-                        });
-
-                        peer.on('error', () => {
-                            clearTimeout(timeout);
-                            reject(new Error(`Không tìm thấy phòng có mã ${code}!`));
-                        });
+                            }
+                        );
                     });
                 }
             } catch (e) {
@@ -1480,12 +1534,61 @@
             showToast(`Đã sao chép mã phòng: ${currentRoomId}`, "success");
         };
 
+        document.getElementById('btn-copy-link').onclick = () => {
+            if (!currentRoomId) return;
+            const url = `${window.location.origin}${window.location.pathname}?room=${currentRoomId}`;
+            const tempInput = document.createElement('input');
+            tempInput.value = url;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+            showToast(`Đã sao chép Link mời bạn bè vào phòng ${currentRoomId}!`, "success");
+        };
+
+        // Thêm Bot ngay trong phòng chờ Online/Offline
+        document.getElementById('btn-add-room-bot').onclick = async () => {
+            if (!roomState || roomState.hostId !== localPlayer.id) return;
+            if (roomState.players.length >= 4) {
+                showToast("Phòng đã đủ tối đa 4 người chơi!", "warn");
+                return;
+            }
+            const usedChars = new Set(roomState.players.map(p => p.charId));
+            const availChars = CHARACTERS.filter(c => !usedChars.has(c.id));
+            const botChar = availChars[Math.floor(Math.random() * availChars.length)] || CHARACTERS[0];
+
+            const newBot = {
+                id: 'bot_' + Math.random().toString(36).slice(2, 6),
+                name: botChar.name + ' (Bot)',
+                charId: botChar.id,
+                money: 200000,
+                pos: 0,
+                jailTurns: 0,
+                skillCooldown: 0,
+                bankrupt: false,
+                isBot: true
+            };
+
+            await syncRoomUpdate({
+                players: [...roomState.players, newBot],
+                logs: [...roomState.logs, `🤖 ${newBot.name} đã tham gia phòng!`]
+            });
+            showToast(`Đã thêm ${newBot.name} vào phòng!`, "info");
+        };
+
         document.getElementById('btn-leave-room').onclick = () => {
             if (unsubscribeRoom) unsubscribeRoom();
-            if (onlineMode === 'peer-host') {
-                peerConnections.forEach(c => { if (c && c.open) c.send({ type: 'ROOM_CLOSED' }); });
+            if (onlineMode === 'cloud-host' && currentRoomId) {
+                const closePacket = { type: 'ROOM_CLOSED' };
+                if (localBroadcast) {
+                    try { localBroadcast.postMessage(closePacket); } catch (_) {}
+                }
+                if (mqttClient && mqttClient.connected) {
+                    mqttClient.publish(`cotyphu-woad-v2/rooms/${currentRoomId}/action`, JSON.stringify(closePacket));
+                    mqttClient.publish(`cotyphu-woad-v2/rooms/${currentRoomId}/state`, '', { retain: true });
+                }
             }
-            cleanupPeerNetwork();
+            cleanupCloudNetwork();
             onlineMode = 'offline';
             currentRoomId = null;
             roomState = null;
@@ -1555,6 +1658,7 @@
 
             const isLocalHost = roomState.hostId === localPlayer.id;
             document.getElementById('btn-start-game').classList.toggle('hidden', !isLocalHost);
+            document.getElementById('btn-add-room-bot').classList.toggle('hidden', !isLocalHost || roomState.players.length >= 4);
             document.getElementById('waiting-host-msg').classList.toggle('hidden', isLocalHost);
         }
 
@@ -2527,6 +2631,17 @@
         window.onload = async () => {
             renderCharacterSelection();
             buildBoardDOM();
+
+            // Kiểm tra link mời ?room=XXXX trên URL
+            const params = new URLSearchParams(window.location.search);
+            const invitedRoom = params.get('room');
+            if (invitedRoom && invitedRoom.trim().length >= 4) {
+                const cleanCode = invitedRoom.trim().toUpperCase().slice(0, 6);
+                document.getElementById('input-room-id').value = cleanCode;
+                document.getElementById('invite-room-code').innerText = cleanCode;
+                document.getElementById('invite-banner').classList.remove('hidden');
+            }
+
             await initFirebase();
         };
     </script>
